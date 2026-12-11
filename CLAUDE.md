@@ -14,7 +14,7 @@ I film raw talking-head footage. Claude is the editor: it transcribes the footag
 - `scripts/env.sh` is the single source of truth: it sets PATH for ffmpeg and node (winget installs don't reach the shell PATH), `PYTHONUTF8=1`, `HF_HUB_DISABLE_SYMLINKS=1`, `HF_HOME`, and `WHISPERX_PY`.
 - Tools: ffmpeg/ffprobe 9.1 (gyan full build, has libx264, h264_nvenc, aac), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed).
 - GPU: NVIDIA RTX 4060 Ti (8 GB), driver 616.92. WhisperX runs on CUDA float16. Fall back to CPU int8 if CUDA errors.
-- WhisperX venv: `~/.cache/video-editor/whisperx-venv` (python at `Scripts/python.exe`). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin, because torchvision breaks.
+- WhisperX venv (verified 2026-12-11: torch 2.8.0+cu128, torchaudio 2.8.0, CUDA OK on the 4060 Ti, `whisperx.asr` imports; a torchcodec warning at import is harmless because WhisperX falls back to ffmpeg): `~/.cache/video-editor/whisperx-venv` (python at `Scripts/python.exe`). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin, because torchvision breaks.
 
 ## Workflow
 1. Transcribe: ffmpeg to a 16 kHz mono WAV, then WhisperX large-v3 with word alignment, saved to `transcript/words.json`. Never transcribe the same footage twice.
