@@ -1,0 +1,12 @@
+# Media and generated output: never commit
+raw/*
+!raw/.gitkeep
+out/*
+!out/.gitkeep
+*.wav
+*.mp4
+*.mov
+*.fcpbundle/
+# Cloned third-party connectors
+vendor/
+node_modules/
