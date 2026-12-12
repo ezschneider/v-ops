@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "davinci-resolve": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\Blackmagic Design\\DaVinci Resolve\\ResolveMCP.exe",
+      "args": [],
+      "env": {
+        "PYTHONUTF8": "1"
+      },
+      "timeout": 600000
+    }
+  }
+}

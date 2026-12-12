@@ -22,8 +22,11 @@ I film raw talking-head footage. Claude is the editor: it transcribes the footag
 3. Build: ffprobe the raw for frame rate, size and orientation. The timeline matches the footage. Snap every cut point to whole frames. Afterwards verify clip count, each clip's length and the total, frame for frame, against `cuts.json`. Never flatten the cut into one clip: every cut is a real edit point I can trim.
 
 ## Editor app
-- TBD: not chosen yet (Premiere / Resolve Studio 21.1+ / Final Cut / CapCut or ffmpeg render).
-- Premiere or Resolve: work only in a NEW, empty, saved, named project. Never touch a project that holds other work.
+- **DaVinci Resolve Studio 21.2.1.7** (Windows). Driven live through Blackmagic's built-in connector.
+- Connector: `.mcp.json` runs `C:\Program Files\Blackmagic Design\DaVinci Resolve\ResolveMCP.exe` directly as a stdio server (server name `davinci-resolve`). This skips File > Setup AI Assistants. The `DaVinciResolve.mcpb` bundle next to it is only a Node wrapper that spawns the same exe. `ResolveMCP.exe --test` checks the handshake from a shell.
+- Tools: `run_script` (sandboxed: no file, OS or network access, so paste frame lists in as literals), `run_script_unsafe` (full OS access, only when needed), `describe_timeline`, `get_image`/`get_thumbnails`, `search_scripting_api`/`get_scripting_api`, `get_docs` (SKILLS.md has recipes: create a project, import media, append clips, transcript cuts). Call `get_whats_new` before using unfamiliar APIs.
+- Work only in a NEW, empty, saved, named project. Never touch a project that holds other work, e.g. `Jelb_reels`. Never save an "Untitled Project", because it hangs on a name dialog.
+- Build with CreateEmptyTimeline plus ONE AppendToTimeline call (clip infos with startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips: with one source file it lays only the first piece. Set `timelineFrameRate` from ffprobe before building. A script can't set the playback frame rate, so I set it by hand.
 
 ## Working style
 - Just do it. Don't ask permission for folders, scripts or commands. Be concise.
