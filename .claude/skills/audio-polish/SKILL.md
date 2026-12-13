@@ -5,6 +5,8 @@ description: Polish the voice of a cut in DaVinci Resolve the way the user does 
 
 # Audio polish: measured gain + hard limiter, baked in Resolve
 
+Run **after `audio-enhance`** when the audio needs cleaning. After any enhance run, start again from step 1 here.
+
 The chain is: **source → clip volume (measured gain, per-piece lift) → hard limiter on the A1 track → mix**.
 The gain is **measured every time, never a fixed number**: the script solves the gain that lands the
 kept speech on the target *after* the limiter has shaved off its share. Run from the repo root in Git Bash
@@ -94,9 +96,10 @@ result = {'start': st, 'end': s}
 ```bash
 "$WHISPERX_PY" scripts/audio_polish.py --verify out/STEM.polish-check.mov --preset reels
 ```
-**Always do one correction pass:** Resolve's track limiter shaves less loudness than `alimiter` predicts
-(first take: 0.2 dB, not 0.7), so add `lufs_correction_db` to every VOLUME, re-render, and verify again
-(`lufs_ok` = target ± 0.5 LU; aim for ± 0.2).
+**Correction:** Resolve's track limiter shaves ~0.5 dB less loudness than `alimiter` predicts, consistently
+(two takes, raw and cleaned). `resolve_limiter_offset_db` in the presets already lowers VOLUMES by that, so the
+render should land within ±0.2 LU. If `lufs_correction_db` is beyond ±0.2, add it to every VOLUME, re-render, and
+nudge the offset in the presets toward what you measured (it's a new mic or room).
 **Peaks:** the Fairlight track limiter has no lookahead (attack min 0.7 ms), so fast transients overshoot
 the ceiling for fractions of a millisecond (first take: peaks at -1.9 dBFS with a -6 ceiling, median overshoot
 0.23 ms, longest 4.5 ms). That is how the user's manual chain behaves too, so `peak_ok: false` with

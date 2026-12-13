@@ -18,16 +18,19 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 - Tools: ffmpeg/ffprobe 9.1 (gyan full build), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed). Bare `python` is the Microsoft Store stub. Always use `$WHISPERX_PY`.
 - GPU: NVIDIA RTX 4060 Ti (8 GB). WhisperX runs on CUDA float16. Fall back to CPU int8 if CUDA errors.
 - WhisperX venv `~/.cache/video-editor/whisperx-venv` (torch 2.8.0+cu128, torchaudio 2.8.0, `hf_xet`; a torchcodec warning at import is harmless). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin.
+- ClearerVoice venv `~/.cache/video-editor/clearvoice-venv` (`$CLEARVOICE_PY`; torch 2.8.0+cu128 trio first, then `clearvoice==0.1.2`), kept apart from WhisperX. Checkpoints in `~/.cache/video-editor/clearvoice-models/checkpoints`.
 - Models cached in `$HF_HOME`: faster-whisper large-v3, and the Portuguese aligner `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`. With cached models, run with `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1`, or transformers tries to fetch an unneeded `model.safetensors`.
 - The internet here is slow (about 0.7 MB/s), and multi-GB downloads stall. Use `scripts/fetch_align_model.py <lang>` (resume plus retries) for a new language.
 
 ## Workflow
 Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
+Then the **`audio-enhance` skill** (`.claude/skills/audio-enhance/SKILL.md`): clean buzz, rumble and room echo with ClearerVoice (MossFormer2_SE_48K) and swap the cleaned audio in with ReplaceClip. Script `audio_enhance.py`.
 Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
 
 ## My audio taste
 - Amplify, then a hard limiter: the voice should sound clear, crisp and saturated. Default (`reels`): kept speech at **-17 LUFS into a -6 dBFS limiter**.
 - The gain is measured on every video, never a fixed number. Mono must land exactly like stereo.
+- Clean before polishing: buzz, rumble and room echo come out first (ClearerVoice), then gain and limiter. The voice's level and tone must not change.
 - Explainers: a second voice through a phone or speaker gets lifted when it sits more than 3 dB under my voice.
 - Pick the preset by the video's purpose (`reels`, `explainer`, `long-form`). Tune the presets, not one-off numbers.
 

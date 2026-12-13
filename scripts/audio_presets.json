@@ -1,6 +1,8 @@
 {
   "_doc": "Audio polish presets. target_lufs = integrated loudness of the kept speech AFTER the limiter (BS.1770, mono counted as dual-mono). ceiling_db = the hard limiter on the A1 track in Resolve (dBFS). lift_below_db = pieces whose speech sits more than this many dB under the main voice are lifted up to it (null = off). max_lift_db caps any lift.",
   "default": "reels",
+  "resolve_limiter_offset_db": 0.5,
+  "_offset_doc": "Resolve's A1 Dynamics limiter shaves ~0.5 dB less loudness than the alimiter simulation (measured on 2 renders, 2026-12-13), so VOLUMES are lowered by this much. Re-calibrate from verify's lufs_correction_db.",
   "presets": {
     "reels": {
       "about": "Vertical talking head for short-form social. Loud, dense, saturated voice.",

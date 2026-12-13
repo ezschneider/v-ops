@@ -31,6 +31,7 @@ def load_preset(name, target=None, ceiling=None):
     cfg = json.loads(PRESETS.read_text(encoding="utf-8"))
     p = dict(cfg["presets"][name or cfg["default"]])
     p["name"] = name or cfg["default"]
+    p["resolve_offset_db"] = cfg.get("resolve_limiter_offset_db", 0.0)
     if target is not None:
         p["target_lufs"] = target
     if ceiling is not None:
@@ -110,7 +111,8 @@ def polish(spans_file, preset):
     if gain > 30 - max(lifts):
         raise SystemExit(f"needs {gain:.1f} dB, beyond Resolve's +30 dB clip volume: the source is too quiet")
 
-    volumes = [round(gain + l, 2) for l in lifts]
+    # Resolve's track limiter shaves less loudness than alimiter: calibrated offset, then verify on a render.
+    volumes = [round(gain + l - preset["resolve_offset_db"], 2) for l in lifts]
     res = {"preset": preset, "source": d["source"], "source_channels": ch, "pieces": len(pieces),
            "main_voice_lufs": round(main, 2), "piece_lufs": [None if l is None else round(l, 2) for l in loud],
            "lifts_db": lifts, "kept_speech_lufs": round(raw_i, 2), "kept_speech_tp": round(raw_tp, 2),
@@ -125,6 +127,8 @@ def polish(spans_file, preset):
         print("lifted pieces: " + ", ".join(f"#{k + 1} +{g} dB" for k, g in enumerate(lifts) if g))
     print(f"gain {gain:+.2f} dB -> {out_i:.2f} LUFS, {out_tp:.2f} dBTP after a {ceiling} dBFS limiter "
           f"({raw_i + gain - out_i:.2f} dB eaten by the limiter)")
+    if preset["resolve_offset_db"]:
+        print(f"Resolve limiter offset -{preset['resolve_offset_db']} dB applied to VOLUMES (calibrated on renders)")
     print(f"wrote {out}")
     print("VOLUMES = " + json.dumps(volumes))
 
