@@ -16,7 +16,7 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 - Decided 2026-12-11: everything runs natively, without Docker. Editor connectors must reach the host app, and bind mounts break file watching and slow down ffmpeg I/O. uv venvs provide the isolation.
 - `scripts/env.sh` is the single source of truth: it sets PATH for ffmpeg and node (winget installs don't reach the shell PATH), `PYTHONUTF8=1`, `HF_HUB_DISABLE_SYMLINKS=1`, `HF_HOME`, and `WHISPERX_PY`.
 - HyperFrames (HTML to video) skills are installed globally in `~/.claude/skills` (not in this repo); run its CLI as `node "$HYPERFRAMES_CLI" <cmd>` from the project folder, never bare `npx hyperframes`. Its repo clone is `vendor/hyperframes` (registry blocks to borrow from).
-- Tools: ffmpeg/ffprobe 9.1 (gyan full build), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed). Bare `python` is the Microsoft Store stub. Always use `$WHISPERX_PY`.
+- Tools: yt-dlp (uv tool, `uv tool install yt-dlp`), ffmpeg/ffprobe 9.1 (gyan full build), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed). Bare `python` is the Microsoft Store stub. Always use `$WHISPERX_PY`.
 - GPU: NVIDIA RTX 4060 Ti (8 GB). WhisperX runs on CUDA float16. Fall back to CPU int8 if CUDA errors.
 - WhisperX venv `~/.cache/video-editor/whisperx-venv` (torch 2.8.0+cu128, torchaudio 2.8.0, `hf_xet`; a torchcodec warning at import is harmless). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin.
 - ClearerVoice venv `~/.cache/video-editor/clearvoice-venv` (`$CLEARVOICE_PY`; torch 2.8.0+cu128 trio first, then `clearvoice==0.1.2`), kept apart from WhisperX. Checkpoints in `~/.cache/video-editor/clearvoice-models/checkpoints`.
@@ -30,12 +30,13 @@ Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): meas
 Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
 Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`; looks are styles in `graphics-styles/` (one folder per style, shared templates in `_base/`).
 
-Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code, cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
+Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code (and a background-music bed with `music_bed.py`), cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
 
 ## My sound taste
 - Sound effects follow the graphics: a whoosh + pop when a name tag lands, whoosh + riser + ding when a stat card counts up, a short whoosh as a callout leaves, a soft tick on each caption group (preset `reels`; `minimal` = callouts only).
 - Effects are built from code (`sound_design.py`), never downloaded; new sounds are new functions, new mappings are new presets.
 - Levels are relative to the voice target and stay well under it (bed peaks ~10 dB below the voice). The voice track and its limiter are never touched.
+- Background music: a free-licensed track (licence read, credit saved in `out/music/`), the section that builds through the video, faded out where the track itself drops, **15 LU under the voice** (`music_bed.py`, `scripts/music_presets.json`), on an audio track named `Music`. Never CC BY-ND or unclear "no copyright" claims.
 - Provisional (set on a test take, 2026-12-13). Review it with me on the first real video.
 
 ## My graphics taste

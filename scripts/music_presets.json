@@ -1,0 +1,21 @@
+{
+  "_doc": "Background music presets. rel_lu = the music section's integrated loudness relative to the voice target of the audio preset (LU, negative = under the voice). fade_in / fade_out in seconds, baked into the prepared WAV; the level is the clip volume in Resolve, so it stays editable.",
+  "default": "reels",
+  "track_name": "Music",
+  "presets": {
+    "reels": {
+      "about": "Vertical talking head: music clearly there but well under the voice, which stays the whole story.",
+      "audio_preset": "reels",
+      "rel_lu": -15,
+      "fade_in": 0.3,
+      "fade_out": 2.5
+    },
+    "explainer": {
+      "about": "Denser talk with a second voice: music further down.",
+      "audio_preset": "explainer",
+      "rel_lu": -18,
+      "fade_in": 0.5,
+      "fade_out": 2.5
+    }
+  }
+}
