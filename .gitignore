@@ -1,12 +1,20 @@
-# Media and generated output: never commit
+# The repo holds only the agent setup (CLAUDE.md, .claude/, .mcp.json, scripts/).
+# Clip-specific data never gets committed.
 raw/*
 !raw/.gitkeep
+transcript/*
+!transcript/.gitkeep
 out/*
 !out/.gitkeep
 *.wav
 *.mp4
 *.mov
+*.m4a
 *.fcpbundle/
+*.drp
+# Local-only Claude settings
+.claude/settings.local.json
 # Cloned third-party connectors
 vendor/
 node_modules/
+__pycache__/

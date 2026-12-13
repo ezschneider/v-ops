@@ -1,36 +1,50 @@
 # v-ops: AI video editor
 
-I film raw talking-head footage. Claude is the editor: it transcribes the footage, proposes a cut, and once I approve, puts the cut on my editing app's timeline. Keep it simple: connect to the app, cut one video, get it onto the timeline.
+I film raw talking-head footage. Claude is the editor: it transcribes the footage, proposes a cut, and puts the cut on my editing app's timeline. Keep it simple: connect to the app, cut one video, get it onto the timeline.
+
+## What goes in git
+Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`, and the ignore files. The repo stays clip-agnostic. Never commit raw media, transcripts, cut lists, renders, logs, or anything named after a specific clip. `raw/`, `transcript/` and `out/` are gitignored except for their `.gitkeep`. My editing taste belongs in this file and the skills, written as general rules, not as notes about one clip.
 
 ## Layout
-- `raw/`: raw clips. Copy them in, never move them. Never commit them (gitignored).
-- `transcript/`: `words.json` (WhisperX words) and `cuts.json` (approved cut list).
+- `raw/`: raw clips. Copy them in, never move them.
+- `transcript/`: per clip, `<stem>.words.json` (WhisperX words) and `<stem>.cuts.json` (cut list).
 - `scripts/`: every script sources `scripts/env.sh` first.
-- `vendor/`: cloned connectors (gitignored).
-- `out/`: renders, logs, temp WAVs (gitignored).
+- `vendor/`: cloned connectors.
+- `out/`: 16 kHz WAVs, logs, renders.
 
 ## Environment (Windows 11, Git Bash, never WSL, no Docker)
-- Decided 2026-12-11: everything runs natively, without Docker. Editor connectors (Premiere's CEP bridge folder, Resolve's built-in connector) must reach the host app, and bind mounts break file watching and slow down ffmpeg I/O. uv venvs provide the isolation.
+- Decided 2026-12-11: everything runs natively, without Docker. Editor connectors must reach the host app, and bind mounts break file watching and slow down ffmpeg I/O. uv venvs provide the isolation.
 - `scripts/env.sh` is the single source of truth: it sets PATH for ffmpeg and node (winget installs don't reach the shell PATH), `PYTHONUTF8=1`, `HF_HUB_DISABLE_SYMLINKS=1`, `HF_HOME`, and `WHISPERX_PY`.
-- Tools: ffmpeg/ffprobe 9.1 (gyan full build, has libx264, h264_nvenc, aac), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed).
-- GPU: NVIDIA RTX 4060 Ti (8 GB), driver 616.92. WhisperX runs on CUDA float16. Fall back to CPU int8 if CUDA errors.
-- WhisperX venv (verified 2026-12-11: torch 2.8.0+cu128, torchaudio 2.8.0, CUDA OK on the 4060 Ti, `whisperx.asr` imports; a torchcodec warning at import is harmless because WhisperX falls back to ffmpeg): `~/.cache/video-editor/whisperx-venv` (python at `Scripts/python.exe`). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin, because torchvision breaks.
+- Tools: ffmpeg/ffprobe 9.1 (gyan full build), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed). Bare `python` is the Microsoft Store stub. Always use `$WHISPERX_PY`.
+- GPU: NVIDIA RTX 4060 Ti (8 GB). WhisperX runs on CUDA float16. Fall back to CPU int8 if CUDA errors.
+- WhisperX venv `~/.cache/video-editor/whisperx-venv` (torch 2.8.0+cu128, torchaudio 2.8.0, `hf_xet`; a torchcodec warning at import is harmless). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin.
+- Models cached in `$HF_HOME`: faster-whisper large-v3, and the Portuguese aligner `jonatasgrosman/wav2vec2-large-xlsr-53-portuguese`. With cached models, run with `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1`, or transformers tries to fetch an unneeded `model.safetensors`.
+- The internet here is slow (about 0.7 MB/s), and multi-GB downloads stall. Use `scripts/fetch_align_model.py <lang>` (resume plus retries) for a new language.
 
 ## Workflow
-1. Transcribe: ffmpeg to a 16 kHz mono WAV, then WhisperX large-v3 with word alignment, saved to `transcript/words.json`. Never transcribe the same footage twice.
-2. Cut: write `transcript/cuts.json` as `{"segments":[{"start","end","text"}]}` in raw-clip seconds. Cut filler, dead air, false starts and restarts. Keep the best complete take (usually the last). Keep my voice and personality. Pad 0.08 s before and 0.12 s after each piece, never reach into a cut word, and split the gap when two pieces are closer than that, so pieces never overlap. **Show me the list and wait for my approval.**
-3. Build: ffprobe the raw for frame rate, size and orientation. The timeline matches the footage. Snap every cut point to whole frames. Afterwards verify clip count, each clip's length and the total, frame for frame, against `cuts.json`. Never flatten the cut into one clip: every cut is a real edit point I can trim.
+Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
+
+## My editing taste (learned from my own trims; keep refining)
+- **Tight jump cuts.** Cut every pause of 0.35 s or more, between sentences AND inside them. Keep every piece as its own clip, never flattened, so I can trim each edit point.
+- **Heads:** start about 2 frames (0.07 s) before the first word's sound. **Always cut the inhale before a phrase.**
+- **Tails:** end about 3–5 frames (0.10–0.15 s) after the last sound fades. No lingering room tone or breaths.
+- **Retakes:** keep the last complete, clean take. Drop false starts, restarts and off-script chatter (e.g. "só pra testar" before I begin).
+- Keep my voice and personality. Don't reorder or rewrite what I say.
+- When I adjust a cut by hand, read my timeline back, measure the difference against the proposal, and fold the pattern into these rules and the `propose_cuts.py` defaults.
+
+## My footage
+- Usually iPhone, vertical 720x1280, 30 fps (slightly VFR), AAC. I narrate in Portuguese (`--lang pt`), with long pauses, sometimes inside sentences.
 
 ## Editor app
-- **DaVinci Resolve Studio 21.2.1.7** (Windows). Driven live through Blackmagic's built-in connector.
-- Connector: `.mcp.json` runs `C:\Program Files\Blackmagic Design\DaVinci Resolve\ResolveMCP.exe` directly as a stdio server (server name `davinci-resolve`). This skips File > Setup AI Assistants. The `DaVinciResolve.mcpb` bundle next to it is only a Node wrapper that spawns the same exe. `ResolveMCP.exe --test` checks the handshake from a shell.
-- Tools: `run_script` (sandboxed: no file, OS or network access, so paste frame lists in as literals), `run_script_unsafe` (full OS access, only when needed), `describe_timeline`, `get_image`/`get_thumbnails`, `search_scripting_api`/`get_scripting_api`, `get_docs` (SKILLS.md has recipes: create a project, import media, append clips, transcript cuts). Call `get_whats_new` before using unfamiliar APIs.
-- Working project: **`v-ops`** (created and saved by script on 2026-12-12; the round-trip test of adding a marker and reading it back passed). New projects default to 1920x1080 at 24 fps, so set the timeline rate and resolution from ffprobe before importing footage.
-- Work only in a NEW, empty, saved, named project. Never touch a project that holds other work, e.g. `Jelb_reels`. Never save an "Untitled Project", because it hangs on a name dialog.
-- Build with CreateEmptyTimeline plus ONE AppendToTimeline call (clip infos with startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips: with one source file it lays only the first piece. Set `timelineFrameRate` from ffprobe before building. A script can't set the playback frame rate, so I set it by hand.
+- **DaVinci Resolve Studio 21.2.1.7** (Windows), driven live through Blackmagic's built-in connector.
+- Connector: `.mcp.json` runs `C:\Program Files\Blackmagic Design\DaVinci Resolve\ResolveMCP.exe` directly as a stdio server (server name `davinci-resolve`). `ResolveMCP.exe --test` checks the handshake from a shell.
+- Tools: `run_script` (sandboxed: no file, OS or network access, so paste frame lists in as literals), `run_script_unsafe`, `get_image`/`get_thumbnails`, `search_scripting_api`/`get_scripting_api`, `get_docs`, `launch_resolve`. Call `get_whats_new` before using unfamiliar APIs. `describe_timeline` is broken in 21.2.1.7 ("name 'tracing' is not defined"); read timelines with `GetItemListInTrack`.
+- Test project: **`v-ops`**. It's fine to use for tests and rough cuts. Its timeline rate can only change while it has no timelines, so footage at a different rate needs another new, named project.
+- Never touch a project that holds other work, e.g. `Jelb_reels`. Never save an "Untitled Project" (`launch_resolve` opens on it, so load `v-ops` first).
+- Build with CreateEmptyTimeline plus ONE AppendToTimeline call (startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips.
 
 ## Working style
 - Just do it. Don't ask permission for folders, scripts or commands. Be concise.
-- Ask me only for: the editor choice, installer popups, clicks in the editing app, and approving the cut list.
+- Ask me only for: the editor choice, installer popups, clicks in the editing app, and approving the cut list (unless I said to put it straight on the timeline).
 - If something fails twice, stop and tell me.
-- Record non-obvious facts about my footage or setup in this file.
+- Record non-obvious facts about my setup or taste in this file, as general rules.
