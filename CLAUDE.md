@@ -26,6 +26,12 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
 Then the **`audio-enhance` skill** (`.claude/skills/audio-enhance/SKILL.md`): clean buzz, rumble and room echo with ClearerVoice (MossFormer2_SE_48K) and swap the cleaned audio in with ReplaceClip. Script `audio_enhance.py`.
 Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
+Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
+
+## My color taste
+- Default look: **Autumn-Rec709 at 80 % intensity, 120 % saturation** (preset `autumn`), on the Post-Clip node of a color group (`v-ops look`) that every clip joins. Clip grades stay free for per-shot fixes.
+- Looks are code in `color_grade.py` (no downloaded LUTs); intensity and saturation are baked into the preset's LUT, since the API can't set node gain or saturation. Tune the presets or the look function, never hand-edit a .cube.
+- The look is provisional (set on a test take, 2026-12-13). Review it with me on the first real video.
 
 ## My audio taste
 - Amplify, then a hard limiter: the voice should sound clear, crisp and saturated. Default (`reels`): kept speech at **-17 LUFS into a -6 dBFS limiter**.
@@ -54,6 +60,7 @@ Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): meas
 - Never touch a project that holds other work, e.g. `Jelb_reels`. Never save an "Untitled Project" (`launch_resolve` opens on it, so load `v-ops` first).
 - Build with CreateEmptyTimeline plus ONE AppendToTimeline call (startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips.
 - The API can add Fairlight FX (`AddEffect('audio', ...)`) and set clip `AudioVolume`, but cannot set any FX or mixer parameter. Limiters come from saved Fairlight Configuration presets (`ApplyFairlightPresetToCurrentTimeline`, verified to carry A1 Dynamics; `v-ops reels` = limiter at -6). `AnalyzeAudioLevels` includes clip volume but ignores FX.
+- LUTs: Resolve reads `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` (writable without admin); ours go in its `v-ops\` folder. Call `project.RefreshLUTList()` before `SetLUT` on a new file. The `v-ops` project is non-color-managed DaVinci YRGB, Rec.709 Gamma 2.4, so a node's LUT sees plain Rec.709 video.
 - Render through Quick Export (not on the Media page); `AddRenderJob`/`StartRendering` fails from scripting.
 - Prefer the API. Use computer use in Resolve only when I ask, never on the timeline (a click bladed a clip once), and never type unless a field is in edit mode: stray keys go to the timeline.
 - The Fairlight track limiter has no lookahead: transients overshoot its threshold by a few dB for under 5 ms.

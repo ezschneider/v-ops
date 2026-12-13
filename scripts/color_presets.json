@@ -1,0 +1,14 @@
+{
+  "_doc": "Color grade presets. look = a look function in color_grade.py (input Rec.709 Gamma 2.4). intensity = how much of the look is mixed over the original (1.0 = full, like a node's Key Output Gain). saturation = chroma multiplier after the look (1.0 = untouched, 1.2 = Resolve Sat 60). Each preset bakes into one LUT named '<look> i<intensity%> s<saturation%>.cube' in the Resolve LUT folder under v-ops/.",
+  "default": "autumn",
+  "group_name": "v-ops look",
+  "lut_size": 33,
+  "presets": {
+    "autumn": {
+      "about": "Default for talking heads: warm amber, golden-olive greens, muted teal blues, soft contrast, brown blacks.",
+      "look": "Autumn-Rec709",
+      "intensity": 0.8,
+      "saturation": 1.2
+    }
+  }
+}
