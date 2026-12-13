@@ -33,6 +33,7 @@ Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): meas
 - Clean before polishing: buzz, rumble and room echo come out first (ClearerVoice), then gain and limiter. The voice's level and tone must not change.
 - Explainers: a second voice through a phone or speaker gets lifted when it sits more than 3 dB under my voice.
 - Pick the preset by the video's purpose (`reels`, `explainer`, `long-form`). Tune the presets, not one-off numbers.
+- These audio numbers are provisional (set on a test take, 2026-12-13). Review them with me on the first real video, likely on another mic.
 
 ## My editing taste (learned from my own trims; keep refining)
 - **Tight jump cuts.** Cut every pause of 0.35 s or more, between sentences AND inside them. Keep every piece as its own clip, never flattened, so I can trim each edit point.

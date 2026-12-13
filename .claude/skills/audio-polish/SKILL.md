@@ -107,6 +107,23 @@ sub-5 ms overshoots is expected: report it, don't hide it. If the user wants a t
 that needs a lookahead limiter after it (not set up yet).
 Report the preset, gain, correction, lifted pieces, and the measured LUFS, peak and overshoot lengths.
 
+## Status: provisional numbers, review on the first real video
+Built and verified end to end on 2026-12-13, but only on an improvised test take (one iPhone clip, cut by hand,
+then cleaned with audio-enhance). The user approved the cleaned sound by ear. These are **starting points, not settled
+taste**. Expect a different mic on the next video. On the first real video:
+1. Run the full chain (audio-enhance → this skill) with `reels`, then let the user listen before changing anything.
+2. Review with the user: the -17 LUFS target and the -6 ceiling. At -17 the limiter only catches transients (it took
+   0.1–0.2 LU). If "saturated" means audible limiting, a hotter target into the same ceiling is the lever.
+   Also decide whether the sub-5 ms peak overshoots are acceptable, or whether to add a lookahead brickwall
+   (the user said not yet).
+3. Re-check the `resolve_limiter_offset_db` calibration (0.5 dB on this take) from verify's `lufs_correction_db`.
+4. `explainer` (second-voice lift) and `long-form` are untested on real material.
+Write whatever the user settles on into the presets and the "My audio taste" rules in CLAUDE.md as general
+rules, and update or remove this section.
+
+Results on the test take, for comparison: raw speech -21.1 LUFS; cleaned -21.4; gain +4.6 dB → -17.0 LUFS,
+-1.7 dBFS peaks (288 overshoots, longest 2.8 ms) through the `v-ops reels` limiter.
+
 ## Facts learned the hard way
 - `TimelineItem.AnalyzeAudioLevels('EBU R128')` includes clip volume but **ignores clip and track FX**:
   use it for pre-limiter checks only.
