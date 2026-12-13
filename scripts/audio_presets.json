@@ -1,0 +1,27 @@
+{
+  "_doc": "Audio polish presets. target_lufs = integrated loudness of the kept speech AFTER the limiter (BS.1770, mono counted as dual-mono). ceiling_db = the hard limiter on the A1 track in Resolve (dBFS). lift_below_db = pieces whose speech sits more than this many dB under the main voice are lifted up to it (null = off). max_lift_db caps any lift.",
+  "default": "reels",
+  "presets": {
+    "reels": {
+      "about": "Vertical talking head for short-form social. Loud, dense, saturated voice.",
+      "target_lufs": -17.0,
+      "ceiling_db": -6.0,
+      "lift_below_db": null,
+      "max_lift_db": 0.0
+    },
+    "explainer": {
+      "about": "Same voice as reels, plus a second voice played through a phone or speaker; quiet pieces get lifted to the main voice.",
+      "target_lufs": -17.0,
+      "ceiling_db": -6.0,
+      "lift_below_db": 3.0,
+      "max_lift_db": 12.0
+    },
+    "long-form": {
+      "about": "Horizontal / longer videos meant to be listened to for minutes. Less squashed, more headroom. Starting point: calibrate on the first real one.",
+      "target_lufs": -16.0,
+      "ceiling_db": -3.0,
+      "lift_below_db": null,
+      "max_lift_db": 0.0
+    }
+  }
+}

@@ -1,0 +1,97 @@
+---
+name: audio-polish
+description: Polish the voice of a cut in DaVinci Resolve the way the user does by hand - measure the kept speech, raise it with clip gain to a loudness target, and hit a hard limiter (default -17 LUFS into -6 dBFS) so the voice sounds clear, crisp and saturated. Has named presets (reels, explainer, long-form). Use when the user asks for audio polish, to level / amplify / limit / normalize the voice, or to "do the audio" on a timeline, usually right after a rough cut.
+---
+
+# Audio polish: measured gain + hard limiter, baked in Resolve
+
+The chain is: **source → clip volume (measured gain, per-piece lift) → hard limiter on the A1 track → mix**.
+The gain is **measured every time, never a fixed number**: the script solves the gain that lands the
+kept speech on the target *after* the limiter has shaved off its share. Run from the repo root in Git Bash
+after `source scripts/env.sh`. `STEM` is the clip stem. Nothing produced here is committed.
+
+## Presets (`scripts/audio_presets.json`)
+| preset | target (kept speech, after limiter) | limiter ceiling | extra |
+|---|---|---|---|
+| `reels` (default) | -17 LUFS | -6 dBFS | vertical talking head, short-form social: dense, saturated |
+| `explainer` | -17 LUFS | -6 dBFS | lifts a second voice (phone / speaker) when it sits > 3 dB under the main voice, up to 12 dB |
+| `long-form` | -16 LUFS | -3 dBFS | more headroom for minutes-long listening; uncalibrated starting point |
+
+Pick by the video's purpose. If unsure, `reels`. `--target` / `--ceiling` override one run. When the user
+settles on new numbers for a kind of video, edit the preset (or add one) instead of overriding every time.
+
+## 1. Dump the timeline's pieces (reads what is on the timeline, so hand trims count)
+`run_script_unsafe` (it writes a file):
+```python
+import json
+STEM = 'CLIP'
+tl = project.GetCurrentTimeline()
+its = tl.GetItemListInTrack('audio', 1)
+paths = {i.GetMediaPoolItem().GetClipProperty('File Path') for i in its}
+assert len(paths) == 1, f'A1 mixes several sources: {paths}'
+json.dump({'timeline': tl.GetName(), 'fps': float(tl.GetSetting('timelineFrameRate')), 'source': paths.pop(),
+           'spans': [[i.GetSourceStartFrame(), i.GetSourceEndFrame()] for i in its]},
+          open(rf'C:\Users\quiel\Projects\v-ops\out\{STEM}.spans.json', 'w'), indent=1)
+result = {'timeline': tl.GetName(), 'items': len(its), 'track': tl.GetTrackSubType('audio', 1)}
+```
+
+## 2. Measure and solve
+```bash
+"$WHISPERX_PY" scripts/audio_polish.py out/STEM.spans.json --preset reels   # -> out/STEM.polish.json + VOLUMES
+```
+- Loudness is BS.1770 integrated + true peak (ffmpeg `ebur128`) over the kept pieces only.
+- **Mono lands exactly like stereo**: a mono source is measured as dual-mono, which is how Resolve plays
+  mono on a stereo track.
+- The limiter is simulated with `alimiter` (lookahead, no auto-level) so the gain includes what it eats.
+- With `explainer`, the main voice is the duration-weighted median piece loudness; quieter pieces get a lift.
+- It stops if the gain needs more than Resolve's +30 dB clip volume.
+
+## 3. Bake the gain in Resolve (`run_script`, paste VOLUMES)
+```python
+VOLUMES = [...]
+tl = project.GetCurrentTimeline()
+its = tl.GetItemListInTrack('audio', 1)
+assert len(its) == len(VOLUMES), 'timeline changed since the dump: redo step 1'
+ok = [i.SetProperty('AudioVolume', v) for i, v in zip(its, VOLUMES)]
+result = {'set': all(ok), 'read': [round(i.GetProperty('AudioVolume'), 2) for i in its],
+          'saved': resolve.GetProjectManager().SaveProject()}
+```
+Every piece stays its own clip with its own volume, so the user can still nudge any one of them.
+
+## 4. The limiter on A1
+The scripting API can add a Fairlight FX but **cannot set any FX or mixer parameter** (no ceiling, no threshold).
+So the limiter lives on the A1 track and comes from a saved **Fairlight preset**:
+1. `resolve.GetFairlightPresets()`. If it lists `v-ops <preset>` (e.g. `v-ops reels`), apply it with
+   `project.ApplyFairlightPresetToCurrentTimeline('v-ops reels')` and go to step 5.
+2. Otherwise ask the user (a click in the editing app) to: Fairlight page → Mixer → A1 **Dynamics** →
+   enable **Limiter**, **Threshold = the preset's ceiling** (e.g. -6.0 dB), then save it as a Fairlight preset
+   named `v-ops <preset>`. That makes the next video fully automatic.
+Do not drive the Resolve UI with computer use: clicks on the timeline can blade clips.
+
+## 5. Verify on Resolve's own render
+Quick Export refuses on the Media page, so switch to Edit first. ProRes keeps the audio as PCM.
+```python
+import time
+resolve.OpenPage('edit')
+st = project.RenderWithQuickExport('ProRes 422 HQ', {'TargetDir': r'C:\Users\quiel\Projects\v-ops\out', 'CustomName': 'STEM.polish-check'})
+t0 = time.monotonic()
+while time.monotonic() - t0 < 100:
+    s = project.GetRenderWithQuickExportStatus()
+    if s.get('JobStatus') not in ('Rendering', 'Upload Pending', 'Uploading'): break
+    time.sleep(1)
+result = {'start': st, 'end': s}
+```
+```bash
+"$WHISPERX_PY" scripts/audio_polish.py --verify out/STEM.polish-check.mov --preset reels
+```
+Both `lufs_ok` (target ± 0.5 LU) and `peak_ok` (ceiling + 0.5 dB for true-peak overshoot) must be `true`.
+If loudness lands off by more than 0.5 LU, Resolve's limiter bites differently from `alimiter`:
+correct every VOLUME by (target − measured) and re-render once. Report the preset, gain, limiter gain reduction,
+lifted pieces, and the measured LUFS/peak.
+
+## Facts learned the hard way
+- `TimelineItem.AnalyzeAudioLevels('EBU R128')` includes clip volume but **ignores clip and track FX**:
+  use it for pre-limiter checks only.
+- `AddRenderJob()` + `StartRendering()` with `SetCurrentRenderFormatAndCodec('wav', ...)` fails from scripting
+  in 21.2.1.7; Quick Export works.
+- The pre-limiter prediction (kept speech + gain) matched Resolve's render to 0.0 LU on the first take.

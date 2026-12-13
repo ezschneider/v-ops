@@ -97,4 +97,4 @@ Every value must be `True` on V1 and A1. Report the pieces kept and dropped, the
 History: 2026-12-13, first calibration against the user's hand trims of an 18-piece cut. Heads went from 0.08 s before the silence-detect edge (which kept inhales) to 0.07 s before the word onset. Tails went from silence edge + 0.12 s to envelope offset + 0.15 s. Result: within 1 frame on heads and about 3 frames on tails, and 1252 against their 1288 frames in total (the first proposal had 1397).
 
 ## What this does NOT do
-No color grade, captions, graphics, music or sound design, no audio leveling, no J/L cuts. Pause detection is loudness-based, so a soft word ending can get clipped. Watch the cut back and trim in Resolve; every cut is a real edit point.
+No color grade, captions, graphics, music or sound design, no J/L cuts. Loudness and limiting are the `audio-polish` skill. Pause detection is loudness-based, so a soft word ending can get clipped. Watch the cut back and trim in Resolve; every cut is a real edit point.

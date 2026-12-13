@@ -23,6 +23,13 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 
 ## Workflow
 Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
+Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
+
+## My audio taste
+- Amplify, then a hard limiter: the voice should sound clear, crisp and saturated. Default (`reels`): kept speech at **-17 LUFS into a -6 dBFS limiter**.
+- The gain is measured on every video, never a fixed number. Mono must land exactly like stereo.
+- Explainers: a second voice through a phone or speaker gets lifted when it sits more than 3 dB under my voice.
+- Pick the preset by the video's purpose (`reels`, `explainer`, `long-form`). Tune the presets, not one-off numbers.
 
 ## My editing taste (learned from my own trims; keep refining)
 - **Tight jump cuts.** Cut every pause of 0.35 s or more, between sentences AND inside them. Keep every piece as its own clip, never flattened, so I can trim each edit point.
@@ -42,6 +49,9 @@ Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe,
 - Test project: **`v-ops`**. It's fine to use for tests and rough cuts. Its timeline rate can only change while it has no timelines, so footage at a different rate needs another new, named project.
 - Never touch a project that holds other work, e.g. `Jelb_reels`. Never save an "Untitled Project" (`launch_resolve` opens on it, so load `v-ops` first).
 - Build with CreateEmptyTimeline plus ONE AppendToTimeline call (startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips.
+- The API can add Fairlight FX (`AddEffect('audio', ...)`) and set clip `AudioVolume`, but cannot set any FX or mixer parameter. Limiters come from saved Fairlight presets (`ApplyFairlightPresetToCurrentTimeline`). `AnalyzeAudioLevels` includes clip volume but ignores FX.
+- Render through Quick Export (not on the Media page); `AddRenderJob`/`StartRendering` fails from scripting.
+- Don't drive Resolve's UI with computer use: a timeline click bladed a clip once. Use the API, and ask me for clicks.
 
 ## Working style
 - Just do it. Don't ask permission for folders, scripts or commands. Be concise.
