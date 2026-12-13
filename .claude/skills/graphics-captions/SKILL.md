@@ -49,7 +49,7 @@ captions unless they said to go straight to the timeline.
 "$WHISPERX_PY" scripts/graphics.py build STEM [--style reels]    # -> out/graphics/STEM/
 cd out/graphics/STEM
 node "$HYPERFRAMES_CLI" lint
-node "$HYPERFRAMES_CLI" check --json > ../check.json      # gate: "ok": true
+node "$HYPERFRAMES_CLI" check --json > ../STEM.check.json # gate: "ok": true (pipeline.py gate reads it)
 node "$HYPERFRAMES_CLI" snapshot --at 2.5,11.8,25.5        # one frame per callout + some captions
 ```
 Read the `contact-sheet.jpg` it prints. Expected, harmless warnings for an overlay: `first_frame_empty`,

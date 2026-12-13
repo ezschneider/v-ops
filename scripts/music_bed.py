@@ -55,7 +55,7 @@ def loudness_map(track):
         print("  " + " ".join(f"{j:3d}:{v:4.0f}" for j, v in enumerate(vals[i:i + 15], start=i)))
 
 
-def prepare(stem, track, start, preset_name):
+def prepare(stem, track, start, preset_name, out=None):
     allp = presets()
     preset_name = preset_name or allp["default"]
     pr = allp["presets"][preset_name]
@@ -74,7 +74,7 @@ def prepare(stem, track, start, preset_name):
     voice = ap["presets"][pr.get("audio_preset") or ap["default"]]["target_lufs"]
     lufs = integrated(x)
     gain = round(voice + pr["rel_lu"] - lufs, 2)
-    out = ROOT / f"out/music/{stem}.music.wav"
+    out = Path(out).resolve() if out else ROOT / f"out/music/{stem}.music.wav"  # --out when Resolve holds the old one
     sd.write_wav(out, x)
     meta = {"stem": stem, "preset": preset_name, "track": str(Path(track).resolve()), "start": start,
             "dur": round(dur, 3), "frames": frames, "fps": fps, "file": str(out), "section_lufs": round(lufs, 2),
@@ -111,6 +111,7 @@ if __name__ == "__main__":
     p.add_argument("track")
     p.add_argument("--start", type=float, default=0.0)
     p.add_argument("--preset")
+    p.add_argument("--out", help="bed wav path (default out/music/<stem>.music.wav)")
     v = sub.add_parser("verify")
     v.add_argument("render")
     v.add_argument("stem")
@@ -119,6 +120,6 @@ if __name__ == "__main__":
     if a.cmd == "map":
         loudness_map(a.track)
     elif a.cmd == "prepare":
-        prepare(a.stem, a.track, a.start, a.preset)
+        prepare(a.stem, a.track, a.start, a.preset, a.out)
     else:
         verify(a.render, a.stem, a.ref)

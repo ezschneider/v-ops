@@ -122,7 +122,7 @@ def main():
     master_loud = loudness(master)
     downloads = Path(os.environ["USERPROFILE"]) / "Downloads"
     report = {"master": str(master), "master_size": [w, h], "fps": str(fps), "frames": frames, "ad": a.ad,
-              "encoder": "h264_nvenc" if a.gpu else "libx264", "outputs": []}
+              "encoder": "h264_nvenc" if a.gpu else "libx264", "no_downloads": a.no_downloads, "outputs": []}
     for n in names:
         t = PRESETS["targets"][n]
         if Fraction(t["w"], t["h"]) != Fraction(w, h):

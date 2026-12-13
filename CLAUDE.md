@@ -24,7 +24,9 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 - The internet here is slow (about 0.7 MB/s), and multi-GB downloads stall. Use `scripts/fetch_align_model.py <lang>` (resume plus retries) for a new language.
 
 ## Workflow
-Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
+**Raw footage plus "edit this video" means the whole pipeline**: use the **`edit-video` skill** (`.claude/skills/edit-video/SKILL.md`). It runs every skill below in order, with a proof gate after the cut and a QA gate after the graphics, and keeps a resumable ledger (`scripts/pipeline.py`, `out/<stem>.pipeline.json`). It stops only at the cut approval (unless I said straight to the timeline) and the final review before export. Order: intake → cut → grade (camera only; screen recordings and the `raw` TikTok format skip it) → graphics → voice cleanup (opt-in) → levels → SFX → music → review → export.
+
+The steps one by one: use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
 Then the **`audio-enhance` skill** (`.claude/skills/audio-enhance/SKILL.md`): clean buzz, rumble and room echo with ClearerVoice (MossFormer2_SE_48K) and swap the cleaned audio in with ReplaceClip. Script `audio_enhance.py`.
 Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
 Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
