@@ -1,6 +1,6 @@
 ---
 name: sound-design
-description: Add sound effects and background music to a cut in DaVinci Resolve. Effects are synced to the graphics overlay - whooshes and pops on name tags, riser + ding on stat cards, soft ticks on caption groups. The SFX pack is synthesized from code (no downloads) and laid on "SFX" audio tracks as separate clips, each at a measured gain under the voice. Music is a free-licensed track (YouTube via yt-dlp) cut to length, faded and set a measured 15 LU under the voice on a "Music" track. Use when the user asks for sound effects, SFX, sound design, whooshes, pops, "efeitos sonoros", background music, "trilha", or to make the graphics "sound", usually right after graphics-captions.
+description: Add sound effects to a cut in DaVinci Resolve, synced to the graphics overlay - whooshes and pops on name tags, riser + ding on stat cards, soft ticks on caption groups. The SFX pack is synthesized from code (no downloads) and laid on "SFX" audio tracks as separate clips, each at a measured gain under the voice. Use when the user asks for sound effects, SFX, sound design, whooshes, pops, "efeitos sonoros", or to make the graphics "sound", usually right after graphics-captions.
 ---
 
 # Sound design: a code-built SFX pack, cued to the graphics
@@ -88,29 +88,7 @@ render - voice = what the SFX tracks played. Expect: `worst_sync_ms` 0, levels w
 and `mix_peak_dbfs` not above the voice's own peak. If the voice reference is stale (audio changed since), the
 residual outside cues is not silent: re-render the reference.
 
-## 5. Background music (`scripts/music_bed.py`, presets `scripts/music_presets.json`)
-1. **Find a track whose licence allows it.** Search with `yt-dlp --flat-playlist --print "%(id)s | %(duration_string)s |
-   %(channel)s | %(title)s" "ytsearch8:<query>"`, then read each description (`--skip-download --print description`).
-   "No copyright" in a title means nothing: read the licence. OK: Audio Library tracks under the freetouse.com
-   licence (free for the user's own videos incl. monetized, credit required; **not** sponsored/brand videos), CC BY,
-   CC0. **Not OK:** CC BY-ND (syncing music to video counts as an adaptation), tracks needing a sign-up to clear
-   claims (Infraction/inaudio), "premium" tracks without a stated licence. Fit the vibe of the video.
-2. **Download** to `out/music/` (gitignored; the file is never committed or shared):
-   `yt-dlp --no-playlist -x --audio-format mp3 --audio-quality 0 --ffmpeg-location "$FFMPEG_BIN" -o "out/music/<Artist> - <Title>.%(ext)s" <url>`
-   and write `out/music/<Artist> - <Title>.license.txt` with the source, licence and the credit line to paste.
-   yt-dlp is a uv tool (`uv tool install yt-dlp`). It warns about a missing JS runtime; add
-   `--js-runtimes node:"$NODE_BIN/node.exe"` if formats go missing.
-3. **Pick the section:** `music_bed.py map <track>` prints 3 s loudness per second. Choose a start so the cut rides
-   a build and the end fade lands where the track itself drops. Then
-   `music_bed.py prepare STEM <track> --start S` -> `out/music/STEM.music.wav` (timeline length, 0.3 s fade-in,
-   2.5 s fade-out) and GAIN in `out/STEM.music.json` (voice target + `rel_lu` - the section's measured LUFS).
-4. **Resolve** (`run_script`): import into a `Music` bin; find the audio track **by name** `Music` (clear it) or add
-   a stereo track and name it; AppendToTimeline `startFrame 0, endFrame FRAMES, recordFrame t0, mediaType 2`
-   on it; `SetProperty("AudioVolume", GAIN)`; save.
-5. **Verify:** render, then `music_bed.py verify out/STEM.music-check.mov STEM --ref <render of the same timeline
-   without the music>` (e.g. the SFX check). Expect `music_lufs` within 0.2 of planned, `sync_ms` 0, mix peak equal
-   to the reference's, and the full mix's integrated loudness up by ~0.1 LU at most.
-6. Tell the user the credit line to paste in the description.
+Background music is its own step: the `background-music` skill.
 
 ## Facts learned the hard way
 - `AppendToTimeline` with `mediaType: 2` and `recordFrame` places WAVs frame-exact on a named audio track;
@@ -122,6 +100,4 @@ residual outside cues is not silent: re-render the reference.
 Pack, timings and levels were set on the test take on 2026-12-13 without the user listening. Review with them:
 whether the caption ticks are welcome or busy (`minimal` drops them), the overall SFX level (`rel_lu`), and the
 character of each sound. Write what they settle on into CLAUDE.md ("My sound taste") and the presets.
-SFX are code-built (reproducible, no licence questions); only music is downloaded.
-Music first pass (2026-12-13): "Geography" by Aylex, 0:05.5 in, -15 LU under the voice (-32 LUFS), not yet heard by
-the user. Review the level (`rel_lu`) and the kind of music with them.
+SFX are code-built (reproducible, no licence questions); only music (background-music skill) is downloaded.

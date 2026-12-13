@@ -30,14 +30,20 @@ Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): meas
 Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
 Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`; looks are styles in `graphics-styles/` (one folder per style, shared templates in `_base/`).
 
-Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code (and a background-music bed with `music_bed.py`), cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
+Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code, cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
+Then the **`background-music` skill** (`.claude/skills/background-music/SKILL.md`): find a free-licensed track on YouTube that fits, download it with yt-dlp, cut the section that builds through the video, fade it, and set it a measured level under the voice on a `Music` track, verified on a render. Script `music_bed.py`, presets in `scripts/music_presets.json`.
 
 ## My sound taste
 - Sound effects follow the graphics: a whoosh + pop when a name tag lands, whoosh + riser + ding when a stat card counts up, a short whoosh as a callout leaves, a soft tick on each caption group (preset `reels`; `minimal` = callouts only).
 - Effects are built from code (`sound_design.py`), never downloaded; new sounds are new functions, new mappings are new presets.
 - Levels are relative to the voice target and stay well under it (bed peaks ~10 dB below the voice). The voice track and its limiter are never touched.
-- Background music: a free-licensed track (licence read, credit saved in `out/music/`), the section that builds through the video, faded out where the track itself drops, **15 LU under the voice** (`music_bed.py`, `scripts/music_presets.json`), on an audio track named `Music`. Never CC BY-ND or unclear "no copyright" claims.
 - Provisional (set on a test take, 2026-12-13). Review it with me on the first real video.
+
+## My music taste
+- Background music: a free-licensed track that fits its vibe (for nature explainers, uplifting acoustic / cinematic), on an audio track named `Music`.
+- **15 LU under the voice** (-32 LUFS against the -17 voice, preset `reels`), measured on every video. Use the section that builds through the video, 0.3 s fade-in, 2.5 s fade-out landing where the track itself drops.
+- Read the licence, never trust "no copyright" in a title. Never CC BY-ND or unclear claims. Save the credit lines in `out/music/` and give them to me for the description; the free licences don't cover sponsored or brand videos.
+- Approved by ear on the test take (2026-12-13, "Geography" by Aylex).
 
 ## My graphics taste
 - One style per purpose in `graphics-styles/`; new looks become new style folders, not one-off edits.
