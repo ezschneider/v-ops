@@ -38,6 +38,8 @@ Only the agent setup: `README.md`, `LICENSE`, `CLAUDE.md`, `.claude/` (skills), 
 8. **Review**: I watch the timeline and say go (or trim, or give notes; see "How my taste changes").
 9. **`export-video`**: Resolve renders one ProRes master; `export.py` encodes, verifies and copies the platform files to Downloads (`export_presets.json`), then the final gate.
 
+Outside the pipeline: **`beat-sync`** for music-driven edits (image sequences, drops). `beat_grid.py` measures the music's tick grid, marks every tick on the timeline, then moves the cuts onto the ticks with SetStart/SetEnd, so transitions stay. Beats come from onset detection, never WhisperX (it only hears speech).
+
 ## How my taste changes
 - My taste lives in the "My ... taste" sections below and in the presets. The skills follow it; they never change it on their own.
 - When I trim a cut by hand or give notes ("captions too big", "music too loud"), Claude measures or restates what changed, proposes it as a **general rule** (which preset, style or rule, old → new value) and asks me before changing the default. A one-off fix for one video stays in that video's timeline and changes nothing.
