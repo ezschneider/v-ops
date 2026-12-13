@@ -14,3 +14,5 @@ export WHISPERX_PY="$WHISPERX_VENV/Scripts/python.exe"
 export HF_HOME="$HOME/.cache/video-editor/hf"
 export CLEARVOICE_VENV="$HOME/.cache/video-editor/clearvoice-venv"
 export CLEARVOICE_PY="$CLEARVOICE_VENV/Scripts/python.exe"
+# HyperFrames CLI launcher (skills installed globally with `npx skills add heygen-com/hyperframes --all -g -a claude-code`)
+export HYPERFRAMES_CLI="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"

@@ -15,6 +15,7 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 ## Environment (Windows 11, Git Bash, never WSL, no Docker)
 - Decided 2026-12-11: everything runs natively, without Docker. Editor connectors must reach the host app, and bind mounts break file watching and slow down ffmpeg I/O. uv venvs provide the isolation.
 - `scripts/env.sh` is the single source of truth: it sets PATH for ffmpeg and node (winget installs don't reach the shell PATH), `PYTHONUTF8=1`, `HF_HUB_DISABLE_SYMLINKS=1`, `HF_HOME`, and `WHISPERX_PY`.
+- HyperFrames (HTML to video) skills are installed globally in `~/.claude/skills` (not in this repo); run its CLI as `node "$HYPERFRAMES_CLI" <cmd>` from the project folder, never bare `npx hyperframes`. Its repo clone is `vendor/hyperframes` (registry blocks to borrow from).
 - Tools: ffmpeg/ffprobe 9.1 (gyan full build), Node v26.15.0, uv 0.10.0, git 2.53, Python 3.11.14 (uv-managed). Bare `python` is the Microsoft Store stub. Always use `$WHISPERX_PY`.
 - GPU: NVIDIA RTX 4060 Ti (8 GB). WhisperX runs on CUDA float16. Fall back to CPU int8 if CUDA errors.
 - WhisperX venv `~/.cache/video-editor/whisperx-venv` (torch 2.8.0+cu128, torchaudio 2.8.0, `hf_xet`; a torchcodec warning at import is harmless). Create it once and never recreate or `--clear` it. PyPI torch is CPU-only on Windows: reinstall the SAME torch/torchaudio versions from `https://download.pytorch.org/whl/cu128` with `--reinstall-package`. Never upgrade torch past WhisperX's pin.
@@ -27,6 +28,12 @@ Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe,
 Then the **`audio-enhance` skill** (`.claude/skills/audio-enhance/SKILL.md`): clean buzz, rumble and room echo with ClearerVoice (MossFormer2_SE_48K) and swap the cleaned audio in with ReplaceClip. Script `audio_enhance.py`.
 Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
 Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
+Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`, presets in `scripts/graphics_presets.json`.
+
+## My graphics taste
+- Default (`reels`): word-synced captions, 2-3 words per group, Montserrat 900 uppercase, the spoken word on an amber pill; name tags the first time a subject appears and a count-up stat card for numbers I say. Never invent facts for a card.
+- Graphics are one transparent overlay on the `Graphics` track, rebuilt from the live timeline; the color look never grades it.
+- Provisional (set on a test take, 2026-12-13). Review it with me on the first real video.
 
 ## My color taste
 - Default look: **Autumn-Rec709 at 80 % intensity, 120 % saturation** (preset `autumn`), on the Post-Clip node of a color group (`v-ops look`) that every clip joins. Clip grades stay free for per-shot fixes.

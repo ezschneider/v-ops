@@ -66,7 +66,8 @@ p = project
 p.RefreshLUTList()  # Resolve only sees new .cube files after this
 tl = p.GetCurrentTimeline()
 g = next((x for x in (p.GetColorGroupsList() or []) if x.GetName() == GROUP), None) or p.AddColorGroup(GROUP)
-items = [it for t in range(1, tl.GetTrackCount('video') + 1) for it in (tl.GetItemListInTrack('video', t) or [])]
+items = [it for t in range(1, tl.GetTrackCount('video') + 1) if tl.GetTrackName('video', t) != 'Graphics'
+         for it in (tl.GetItemListInTrack('video', t) or [])]  # never grade the graphics overlay
 other = [it.GetName() for it in items if it.GetColorGroup() and it.GetColorGroup().GetName() != GROUP]
 assigned = [it.AssignToColorGroup(g) for it in items]
 gr = g.GetPostClipNodeGraph()
