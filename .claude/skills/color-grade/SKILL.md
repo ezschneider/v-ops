@@ -85,9 +85,9 @@ result = {'items': len(items), 'assigned': sum(assigned), 'was_in_other_group': 
 Grab the same frame before (when there is no grade yet) and after with `get_image` (source `timeline`,
 `frame_offset`), then check Resolve against the LUT math:
 ```bash
-"$WHISPERX_PY" scripts/color_grade.py preview BEFORE.jpg out/pred.png --preset autumn
+"$WHISPERX_PY" scripts/color_grade.py preview BEFORE.jpg out/STEM/grade-pred.png --preset autumn
 ```
-and compare `out/pred.png` with the after frame (mean absolute difference should be ~1-2 /255, JPEG noise;
+and compare `out/STEM/grade-pred.png` with the after frame (mean absolute difference should be ~1-2 /255, JPEG noise;
 channel means equal). A big gap means the node gets other data (color management, a clip grade, wrong node).
 Show the user the before / after frames and report preset, LUT, group, and the clip count.
 

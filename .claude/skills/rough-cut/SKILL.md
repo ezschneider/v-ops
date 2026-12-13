@@ -17,7 +17,7 @@ Note the size and `r_frame_rate`. The timeline must match both.
 ## 2. Transcribe (once per clip; ~30 s on the GPU for 90 s of footage)
 ```bash
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1   # only when the language's models are cached (pt is)
-"$WHISPERX_PY" scripts/transcribe.py raw/CLIP.mp4 --lang pt    # -> transcript/CLIP.words.json, out/CLIP_16k.wav
+"$WHISPERX_PY" scripts/transcribe.py raw/CLIP.mp4 --lang pt    # -> transcript/CLIP.words.json, out/CLIP/CLIP_16k.wav
 ```
 For a new language, drop the offline vars, run it in the background, and if the aligner download stalls, use `scripts/fetch_align_model.py <lang>`.
 

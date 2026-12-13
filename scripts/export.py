@@ -8,7 +8,7 @@ encodes every target from it, so the numbers are always the ones in export_prese
 Then it verifies each file (size, fps, frame count, codec, color tags, bitrate, loudness vs the master).
 
 Usage (Git Bash, after `source scripts/env.sh`):
-    "$WHISPERX_PY" scripts/export.py out/export/<stem>.master.mov [--name "Title"] [--4k] [--ad] [--only long|vertical|shorts4k] [--gpu] [--no-downloads]
+    "$WHISPERX_PY" scripts/export.py out/<stem>/export/<stem>.master.mov [--name "Title"] [--4k] [--ad] [--only long|vertical|shorts4k] [--gpu] [--no-downloads]
 Picks targets from the master's shape: landscape -> long; portrait -> vertical (+ shorts4k with --4k).
 --ad marks a master rendered with the Music track muted (free music licences don't cover ads).
 """
@@ -24,7 +24,6 @@ from fractions import Fraction
 from pathlib import Path
 
 PRESETS = json.loads(Path(__file__).with_name("export_presets.json").read_text(encoding="utf-8"))
-OUT = Path(__file__).resolve().parent.parent / "out" / "export"
 
 
 def probe(path):
@@ -118,7 +117,7 @@ def main():
     names = a.only or (["vertical"] + (["shorts4k"] if a.k4 else []) if portrait else ["long"])
     hfr = float(fps) >= PRESETS["video"]["hfr_from_fps"]
     title = slug(a.name or master.name.split(".")[0])
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_dir = master.resolve().parent  # out/<stem>/export/: the files sit next to their master
     master_loud = loudness(master)
     downloads = Path(os.environ["USERPROFILE"]) / "Downloads"
     report = {"master": str(master), "master_size": [w, h], "fps": str(fps), "frames": frames, "ad": a.ad,
@@ -129,14 +128,14 @@ def main():
             raise SystemExit(f"{n} is {t['w']}x{t['h']} but the master is {w}x{h}: different shape, "
                              f"not cropping or padding silently. Reframe in Resolve first.")
         kbps = t["kbps"]["hfr" if hfr else "std"]
-        dst = OUT / f"{title}_{n}_{t['w']}x{t['h']}{'_ad' if a.ad else ''}.mp4"
+        dst = out_dir / f"{title}_{n}_{t['w']}x{t['h']}{'_ad' if a.ad else ''}.mp4"
         print(f"encoding {dst.name} ({kbps / 1000:g} Mbps, {fps} fps)", flush=True)
         encode(master, dst, t, fps, kbps, a.gpu)
         r = verify(dst, t, fps, kbps, frames, master_loud)
         if r["ok"] and not a.no_downloads:
             r["downloads"] = str(shutil.copy2(dst, downloads / dst.name))
         report["outputs"].append(r)
-    rep = OUT / f"{title}{'_ad' if a.ad else ''}.export.json"
+    rep = out_dir / f"{title}{'_ad' if a.ad else ''}.export.json"
     rep.write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report, indent=1))
     if not all(o["ok"] for o in report["outputs"]):

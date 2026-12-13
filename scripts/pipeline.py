@@ -1,12 +1,13 @@
 """Run ledger for the edit-video pipeline: which step is next, what passed, and the automated gates.
 
     pipeline.py init <stem> --format reels|explainer|long-form|raw --source camera|screen [--straight] [--cleanup yes|no|offer]
+                    [--adopt "Project/Timeline" --from <step>]   # a timeline the user already started: earlier steps skip
     pipeline.py status <stem>                      # table + the NEXT step and the skill that does it
     pipeline.py mark <stem> <step> pass|fail|skip [--note "..."]
     pipeline.py gate <stem> graphics|final         # file-based QA checks; marks the gate step pass/fail itself
     pipeline.py reopen <stem> <step> [--note ...]  # timeline changed: this step and every later one runs again
 
-State lives in out/<stem>.pipeline.json (never committed). Steps run in order; a step failing twice means stop
+State lives in out/<stem>/<stem>.pipeline.json (never committed; scripts/paths.py has the folder layout). Steps run in order; a step failing twice means stop
 and tell the user (CLAUDE.md working style).
 """
 import argparse
@@ -16,8 +17,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "out"
+from paths import ROOT, export_dir, graphics_dir, vfile, video_dir
 
 # (key, diagram label, how) in run order. Diagram numbers: 01 intake, 02 AI cut, 03 grade, 04 graphics, 05 sound,
 # 06 review, 07 export, final.
@@ -43,7 +43,7 @@ MAX_FAILS = 2
 
 
 def path(stem):
-    return OUT / f"{stem}.pipeline.json"
+    return vfile(stem, ".pipeline.json")
 
 
 def load(stem):
@@ -76,8 +76,14 @@ def cmd_init(a):
         steps["grade"] = {"status": "skip", "fails": 0, "notes": [f"diagram: {a.source}/{a.format} skips the grade"]}
     if a.cleanup == "no":
         steps["cleanup"] = {"status": "skip", "fails": 0, "notes": ["user declined voice cleanup"]}
+    if a.adopt:
+        if not a.start or a.start == "intake":
+            sys.exit("--adopt needs --from <step>: the first step v-ops runs on the user's timeline (not intake)")
+        for k in KEYS[:KEYS.index(a.start)]:
+            if steps[k]["status"] == "pending":
+                steps[k] = {"status": "skip", "fails": 0, "notes": [f"adopted: done by the user in {a.adopt}"]}
     s = {"stem": a.stem, "format": a.format, "source": a.source, "straight": a.straight, "cleanup": a.cleanup,
-         "presets": presets(a.format), "created": now(), "steps": steps}
+         "adopt": a.adopt, "presets": presets(a.format), "created": now(), "steps": steps}
     save(a.stem, s)
     show(s)
 
@@ -92,7 +98,8 @@ def next_step(s):
 
 def show(s):
     print(f"{s['stem']}  format={s['format']}  source={s['source']}  straight={s['straight']}  "
-          f"cleanup={s['cleanup']}  presets={json.dumps(s['presets'])}")
+          f"cleanup={s['cleanup']}  presets={json.dumps(s['presets'])}"
+          + (f"\n  adopted timeline: {s['adopt']}" if s.get("adopt") else ""))
     for k, label, how in STEPS:
         st = s["steps"][k]
         mark = {"pass": "ok ", "skip": "-- ", "fail": "XX ", "pending": "   "}[st["status"]]
@@ -156,14 +163,14 @@ def ffprobe(f):
 
 def gate_graphics(stem):
     fails, info = [], {}
-    tl_f = OUT / f"{stem}.timeline.json"
+    tl_f = vfile(stem, ".timeline.json")
     # newest overlay: an older timeline still using STEM.graphics.mov keeps it locked, so re-runs may be -v2, -v3...
-    movs = sorted(OUT.glob(f"{stem}.graphics*.mov"), key=lambda f: f.stat().st_mtime)
-    mov = movs[-1] if movs else OUT / f"{stem}.graphics.mov"
+    movs = sorted(video_dir(stem).glob(f"{stem}.graphics*.mov"), key=lambda f: f.stat().st_mtime)
+    mov = movs[-1] if movs else vfile(stem, ".graphics.mov")
     info["file"] = mov.name
-    chk = OUT / "graphics" / f"{stem}.check.json"
-    ev = OUT / "graphics" / stem / "events.json"
-    callouts = OUT / "graphics" / f"{stem}.callouts.json"
+    chk = vfile(stem, ".check.json")
+    ev = graphics_dir(stem) / "events.json"
+    callouts = vfile(stem, ".callouts.json")
     for f in (tl_f, mov, chk, ev, callouts):
         if not f.exists():
             fails.append(f"missing {f.relative_to(ROOT)}")
@@ -206,10 +213,10 @@ def gate_graphics(stem):
 def gate_final(stem):
     fails, info = [], {}
     since = datetime.fromisoformat(load(stem)["created"]).timestamp()  # only this run's exports, not older tests
-    reps = [r for r in (OUT / "export").glob("*.export.json") if r.stat().st_mtime >= since
+    reps = [r for r in export_dir(stem).glob("*.export.json") if r.stat().st_mtime >= since
             and Path(json.loads(r.read_text(encoding="utf-8")).get("master", "")).name.startswith(f"{stem}.master")]
     if not reps:
-        return [f"no export report for {stem} in out/export"], info
+        return [f"no export report in out/{stem}/export"], info
     reps.sort(key=lambda r: r.stat().st_mtime)
     latest = {}  # the newest report per cut (normal / ad)
     for r in reps:
@@ -250,6 +257,8 @@ def main():
     i.add_argument("--source", choices=("camera", "screen"), default="camera")
     i.add_argument("--straight", action="store_true", help="user said put it straight on the timeline")
     i.add_argument("--cleanup", choices=("yes", "no", "offer"), default="offer")
+    i.add_argument("--adopt", metavar="PROJECT/TIMELINE", help="work on a timeline the user already started")
+    i.add_argument("--from", dest="start", choices=KEYS, help="with --adopt: the first step to run")
     i.add_argument("--force", action="store_true"); i.set_defaults(fn=cmd_init)
     s = sub.add_parser("status"); s.add_argument("stem"); s.set_defaults(fn=cmd_status)
     m = sub.add_parser("mark"); m.add_argument("stem"); m.add_argument("step", choices=KEYS)

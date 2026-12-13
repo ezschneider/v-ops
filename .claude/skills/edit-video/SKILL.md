@@ -24,7 +24,7 @@ Two reads before any step:
   playbook doesn't exist yet and ask: the editor choice is one of the things to ask about.
 
 ## The ledger: `scripts/pipeline.py`
-Every run keeps `out/STEM.pipeline.json`. Its `status` command always names the **NEXT** step and the skill
+Every run keeps `out/STEM/STEM.pipeline.json`. Its `status` command always names the **NEXT** step and the skill
 section that does it, so an edit can be resumed in any later session.
 ```bash
 "$WHISPERX_PY" scripts/pipeline.py init STEM --format reels --source camera [--straight] [--cleanup offer]
@@ -55,6 +55,24 @@ The timeline is `STEM rough cut`. If that name is taken (the clip was edited bef
 different frame rate than the `v-ops` project needs its own named project (rough-cut §1). Start each new video in a
 fresh chat: the ledger carries the state, so a chat never needs another video's history.
 
+## Adopt a project already started
+When the user points at a Resolve project and timeline they already worked on ("finish this one", "add captions
+and sound to my timeline in X"):
+1. **Only the project they named, with their yes.** Projects holding other work are off limits otherwise
+   (CLAUDE.md). Load it, then `DuplicateTimeline` their timeline as `<their name> v-ops` and work only on the copy:
+   theirs stays untouched as the fallback.
+2. **Read what's there** (`GetItemListInTrack` on every track, track names, the color nodes): which steps they
+   already did. Say it in one line: "cut done by hand, no grade, no captions, music on A3 ...".
+3. **Pick the first step to run** and init with it: `pipeline.py init STEM --adopt "Project/Timeline v-ops"
+   --from <step>`. Earlier steps are skipped as "adopted"; their cut is never re-cut and never proof-gated.
+   STEM is the stem of the source clip on V1.
+4. **Fill the inputs the later steps need**: copy the V1 source clip into `raw/` and transcribe it (the graphics
+   map its words through V1). Captions need **one source clip on V1**; a timeline cut from several clips gets
+   callouts and sound, not captions, until graphics.py maps more than one source. Say so up front.
+5. **Don't stack on their work**: if they already have a music bed, their own titles or a grade, ask whether to
+   keep theirs (skip that step) or replace it. New tracks keep v-ops names (`Graphics`, `SFX`, `Music`).
+Then run the steps from `status` NEXT as usual. Checkpoint 2 (review) and the go to export still apply.
+
 ## The steps
 Each row: what to run, then the check that must hold before `mark ... pass`.
 
@@ -74,8 +92,8 @@ show the list afterwards.
 **03 grade**, color-grade §0-3 with the format's color preset. Pass: LUT on the `v-ops look` Post-Clip node, all
 V1 clips assigned, the render matches the LUT math (~1-2/255 mean). Skipped for `screen` / `raw`.
 
-**04a plan**, graphics-captions §1-2. Read the live timeline back (`out/STEM.timeline.json`), then write the
-callouts. Also **storyboard every beat** in `out/graphics/STEM.storyboard.md`: one row per beat (timeline time,
+**04a plan**, graphics-captions §1-2. Read the live timeline back (`out/STEM/STEM.timeline.json`), then write the
+callouts. Also **storyboard every beat** in `out/STEM/STEM.storyboard.md`: one row per beat (timeline time,
 what is said, what is on screen: caption group / name tag / stat card / nothing, and why). Every stat must be a
 number actually said. Pass: callouts.json and storyboard written. Show the storyboard in your progress message,
 but only wait on it at checkpoint 1 when it was part of that message.
@@ -140,11 +158,14 @@ LUFS, peak, and the music credit lines for the description.
   timeline is `STEM rough cut`. Set it by name if not. Never touch another project's timelines.
 - One clip per ledger. One timeline per clip: re-runs update it in place (the skills clear and re-lay their
   own tracks). Don't create `v2` timelines unless the cut itself is rebuilt.
-- **Resolve locks files its timelines use** (Windows): re-running a clip that an older timeline still uses can't
-  overwrite `out/STEM.graphics.mov`, `out/STEM.enhanced.mov` or `out/music/STEM.music.wav` (EPERM). Write the
-  re-run's files beside them instead: graphics `-o ../../STEM.graphics-v2.mov` (the gate takes the newest
-  `STEM.graphics*.mov`), enhance `--out out/v2`, music `prepare ... --out out/v2/STEM.music.wav`, check renders
-  `TargetDir out\v2`. Never delete the old pool clips to free a file: that empties the old timeline.
+- **Every file of a run lives in `out/STEM/`** (layout in `scripts/paths.py`): the ledger, timeline dumps, WAVs,
+  overlays, check renders (`TargetDir out\STEM`), `graphics/` (the HyperFrames project) and `export/`. Only the
+  SFX pack (`out/sfx/`) and downloaded music with its licences (`out/music/`) are shared between videos.
+- **Resolve locks files its timelines use** (Windows): a re-run can't overwrite `STEM.graphics.mov`,
+  `STEM.enhanced.mov` or `STEM.music.wav` while a timeline uses them. The scripts (and `paths.py free` for the
+  graphics render) then write `-v2`, `-v3`... beside them; import the file they report. Resolve opens media
+  lazily, so a write can still fail with EPERM: then pass the `-v2` path by hand (`-o`, `--out`). The gate takes
+  the newest `STEM.graphics*.mov`. Never delete old pool clips to free a file: that empties the old timeline.
 - Long jobs (transcribe for long clips, renders, export) run in the background or with a big `timeout`.
 - Keep the user posted with one line per step (step, the key number, next). Ask nothing beyond the two
   checkpoints, installer popups and clicks in Resolve.

@@ -21,7 +21,7 @@ Run from the repo root in Git Bash after `source scripts/env.sh`. `CLIP` is the 
 
 ## 1. Enhance (~5 s of GPU for 90 s of audio)
 ```bash
-"$CLEARVOICE_PY" scripts/audio_enhance.py raw/CLIP.mp4              # -> out/CLIP.enhanced.{wav,mov,json}
+"$CLEARVOICE_PY" scripts/audio_enhance.py raw/CLIP.mp4              # -> out/CLIP/CLIP.enhanced.{wav,mov,json}
 ```
 - 48 kHz full-band model on a mono downmix. Output is sample-for-sample the source length.
 - The `.mov` holds the **original video stream copied** plus the cleaned audio as 24-bit PCM, dual-mono, same timing.
@@ -31,7 +31,7 @@ Run from the repo root in Git Bash after `source scripts/env.sh`. `CLIP` is the 
 
 ## 2. Measure before vs after (always report it)
 ```bash
-"$CLEARVOICE_PY" scripts/audio_enhance.py --report raw/CLIP.mp4 out/CLIP.enhanced.mov --spans out/CLIP.spans.json
+"$CLEARVOICE_PY" scripts/audio_enhance.py --report raw/CLIP.mp4 out/CLIP/CLIP.enhanced.mov --spans out/CLIP/CLIP.spans.json
 ```
 (`--spans` from audio-polish step 1 measures the noise in the cut pauses. Without it, the quietest 15 % is used.)
 It reports the noise floor, the rumble/mid/hiss bands and hum peaks (50/60 Hz families) in the pauses, the speech
@@ -43,7 +43,7 @@ phrases -26 → -62 dB under the voice, speech level and tone unchanged (≤ 0.5
 ## 3. Swap it into Resolve (keeps every cut, trim and clip volume)
 `run_script`:
 ```python
-NEW = r'C:\Users\quiel\Projects\v-ops\out\CLIP.enhanced.mov'
+NEW = r'C:\Users\quiel\Projects\v-ops\out\CLIP\CLIP.enhanced.mov'
 tl = project.GetCurrentTimeline()
 def snap():
     a = tl.GetItemListInTrack('audio', 1); v = tl.GetItemListInTrack('video', 1)
@@ -57,8 +57,8 @@ result = {'ok': ok, 'old': old, 'new': new, 'edit_same': snap() == before,
           'frames_same': old['Frames'] == new['Frames'] and old['Start TC'] == new['Start TC'],
           'saved': resolve.GetProjectManager().SaveProject()}
 ```
-`ok`, `edit_same` and `frames_same` must all be `true`. The media pool clip now points at `out/CLIP.enhanced.mov`, and
-the raw file is untouched. **Don't delete `out/CLIP.enhanced.mov` while the project uses it.** To revert, run
+`ok`, `edit_same` and `frames_same` must all be `true`. The media pool clip now points at `out/CLIP/CLIP.enhanced.mov`, and
+the raw file is untouched. **Don't delete `out/CLIP/CLIP.enhanced.mov` while the project uses it.** To revert, run
 `mp.ReplaceClip(r'...\raw\CLIP.mp4')`. ReplaceClip affects every timeline that uses that media pool clip.
 
 ## 4. Then run audio-polish from step 1

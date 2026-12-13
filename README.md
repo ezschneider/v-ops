@@ -33,7 +33,7 @@ flowchart LR
 | 07 | `export-video` | ProRes master from Resolve, H.264 platform files from ffmpeg | `pipeline.py gate final` |
 
 `edit-video` is the conductor: it runs the steps in order, keeps a resumable ledger per clip
-(`out/<stem>.pipeline.json`, via `scripts/pipeline.py`), and stops after a step fails twice.
+(`out/<stem>/<stem>.pipeline.json`, via `scripts/pipeline.py`), and stops after a step fails twice.
 
 ## Editing a new video
 
@@ -52,6 +52,11 @@ flowchart LR
 
 Stopped halfway? In any chat: *"continue the edit of IMG_1234"*. The ledger says where it stands
 (`pipeline.py status IMG_1234`).
+
+Already started a video in Resolve? Say *"finish my timeline `<name>` in project `<project>`: add captions,
+sound and music"* (or whichever steps are left). Claude duplicates your timeline and works only on the copy,
+reads what you already did, and runs the remaining steps. Your own cut is never re-cut. Captions need a
+timeline cut from one source clip.
 
 ## How your taste changes
 
@@ -81,7 +86,11 @@ Paths are set in `scripts/env.sh`; edit it for another machine.
 scripts/            the code the skills run, presets (*_presets.json), env.sh
 graphics-styles/    caption / callout looks (one folder per style)
 CLAUDE.md           environment, workflow and your taste (read by Claude every session)
-raw/ transcript/ out/   clips, transcripts, everything a run makes: gitignored
+raw/                clips (copied in, never moved)
+transcript/         words + cut list per clip
+out/<clip>/         one folder per video: ledger, overlays, WAVs, graphics/, export/
+out/sfx/ out/music/ shared SFX pack and music library
+                    (raw/, transcript/ and out/ are gitignored)
 ```
 
 Only the agent setup is committed. Media, transcripts, renders and anything named after a clip stay local.

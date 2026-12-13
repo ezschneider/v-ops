@@ -11,7 +11,7 @@ Only the agent setup: `README.md`, `LICENSE`, `CLAUDE.md`, `.claude/` (skills), 
 - `graphics-styles/`: caption and callout looks (one folder per style).
 - `raw/`: raw clips. Copy them in, never move them.
 - `transcript/`: per clip, `<stem>.words.json` (WhisperX words) and `<stem>.cuts.json` (cut list).
-- `out/`: everything a run makes (WAVs, renders, overlays, the run ledger `<stem>.pipeline.json`, exports). Disposable.
+- `out/<stem>/`: everything one video's run makes, in one folder (the ledger `<stem>.pipeline.json`, WAVs, overlays, `graphics/`, `export/`). Shared: `out/sfx/` (SFX pack) and `out/music/` (downloaded tracks + licences). Layout in `scripts/paths.py`. Disposable once exported, except what Resolve still uses.
 - `vendor/`: cloned reference repos (HyperFrames), not used at run time.
 
 ## Environment (Windows 11, Git Bash, never WSL, no Docker)
@@ -26,7 +26,7 @@ Only the agent setup: `README.md`, `LICENSE`, `CLAUDE.md`, `.claude/` (skills), 
 - The internet here is slow (about 0.7 MB/s), and multi-GB downloads stall. Use `scripts/fetch_align_model.py <lang>` (resume plus retries) for a new language.
 
 ## Workflow
-**Raw footage plus "edit this video" means the whole pipeline**: use the **`edit-video` skill**. It runs the skills below in this order, keeps a resumable ledger (`scripts/pipeline.py`, `out/<stem>.pipeline.json`), and stops only at the cut approval (unless I said straight to the timeline) and the review before export. Any single step can also be asked for on its own.
+**Raw footage plus "edit this video" means the whole pipeline**: use the **`edit-video` skill**. It runs the skills below in this order, keeps a resumable ledger (`scripts/pipeline.py`, `out/<stem>/<stem>.pipeline.json`), and stops only at the cut approval (unless I said straight to the timeline) and the review before export. Any single step can also be asked for on its own.
 
 1. **`rough-cut`**: copy in, transcribe (`transcribe.py`, once per clip), propose the cut (`propose_cuts.py`), build in Resolve, verify frame for frame (the proof gate).
 2. **`color-grade`**: the look LUT built from code (`color_grade.py`, `color_presets.json`) on the Post-Clip node of one color group. Camera footage only: screen recordings and the `raw` TikTok format skip it.
@@ -99,7 +99,7 @@ Only the agent setup: `README.md`, `LICENSE`, `CLAUDE.md`, `.claude/` (skills), 
 - Connector: `.mcp.json` runs `C:\Program Files\Blackmagic Design\DaVinci Resolve\ResolveMCP.exe` directly as a stdio server (server name `davinci-resolve`). `ResolveMCP.exe --test` checks the handshake from a shell.
 - Tools: `run_script` (sandboxed: no file, OS or network access, so paste frame lists in as literals), `run_script_unsafe`, `get_image`/`get_thumbnails`, `search_scripting_api`/`get_scripting_api`, `get_docs`, `launch_resolve`. Call `get_whats_new` before using unfamiliar APIs. `describe_timeline` is broken in 21.2.1.7 ("name 'tracing' is not defined"); read timelines with `GetItemListInTrack`.
 - Test project: **`v-ops`**. It's fine to use for tests and rough cuts. Its timeline rate can only change while it has no timelines, so footage at a different rate needs another new, named project.
-- Never touch a project that holds other work, e.g. `Jelb_reels`. Never save an "Untitled Project" (`launch_resolve` opens on it, so load `v-ops` first).
+- Never touch a project that holds other work, e.g. `Jelb_reels`, unless I name it and ask to adopt it (edit-video "Adopt a project already started"): then work only on a duplicate of my timeline. Never save an "Untitled Project" (`launch_resolve` opens on it, so load `v-ops` first).
 - Build with CreateEmptyTimeline plus ONE AppendToTimeline call (startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips.
 - The API can add Fairlight FX (`AddEffect('audio', ...)`) and set clip `AudioVolume`, but cannot set any FX or mixer parameter. Limiters come from saved Fairlight Configuration presets (`ApplyFairlightPresetToCurrentTimeline`, verified to carry A1 Dynamics; `v-ops reels` = limiter at -6). `AnalyzeAudioLevels` includes clip volume but ignores FX.
 - LUTs: Resolve reads `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` (writable without admin); ours go in its `v-ops\` folder. Call `project.RefreshLUTList()` before `SetLUT` on a new file. The `v-ops` project is non-color-managed DaVinci YRGB, Rec.709 Gamma 2.4, so a node's LUT sees plain Rec.709 video.

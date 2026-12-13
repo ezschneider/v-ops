@@ -20,7 +20,8 @@ def main():
     if out.exists():
         sys.exit(f"{out} already exists; never transcribe the same footage twice.")
 
-    wav = Path("out") / (src.stem + "_16k.wav")
+    from paths import vfile
+    wav = vfile(src.stem, "_16k.wav")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-ac", "1",
                     "-ar", "16000", "-vn", str(wav)], check=True)
 

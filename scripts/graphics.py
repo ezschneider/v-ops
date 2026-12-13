@@ -4,13 +4,13 @@
     graphics.py styles
 
 Reads
-  out/<stem>.timeline.json           V1 items of the Resolve timeline (dumped by the skill's step 1)
+  out/<stem>/<stem>.timeline.json   V1 items of the Resolve timeline (dumped by the skill's step 1)
   transcript/<stem>.words.json       WhisperX words, in source seconds
-  out/graphics/<stem>.callouts.json  optional: [{"kind": "tag"|"stat", "at": "<word>", ...}]
+  out/<stem>/<stem>.callouts.json   optional: [{"kind": "tag"|"stat", "at": "<word>", ...}]
   graphics-styles/<style>/           style.json (+ any template overriding the base style's)
-Writes the HyperFrames project out/graphics/<stem>/ (index.html, compositions/*.html),
-out/graphics/<stem>/words.timeline.json (words in timeline seconds) and
-out/graphics/<stem>/events.json (when each caption group and callout appears: the sound-design cue source).
+Writes the HyperFrames project out/<stem>/graphics/ (index.html, compositions/*.html),
+out/<stem>/graphics/words.timeline.json (words in timeline seconds) and
+out/<stem>/graphics/events.json (when each caption group and callout appears: the sound-design cue source).
 
 Callout kinds:
   {"kind": "tag",  "at": "Araponga", "label": "Ave", "text": "Araponga", "dur": 2.4}
@@ -27,6 +27,8 @@ import json
 import re
 import shutil
 from pathlib import Path
+
+from paths import graphics_dir, vfile
 
 ROOT = Path(__file__).resolve().parent.parent
 STYLES = ROOT / "graphics-styles"
@@ -145,11 +147,11 @@ def build(stem, style_name):
                uppercase_css="text-transform: uppercase;" if tok.get("uppercase") else "")
     up = (lambda s: s.upper()) if tok.get("uppercase") else (lambda s: s)
 
-    tl = json.loads((ROOT / f"out/{stem}.timeline.json").read_text(encoding="utf-8"))
+    tl = json.loads((vfile(stem, ".timeline.json")).read_text(encoding="utf-8"))
     fps = tl["fps"]
     dur = round(tl["frames"] / fps, 3)
     words = map_to_timeline(load_words(ROOT / f"transcript/{stem}.words.json"), tl)
-    proj = ROOT / f"out/graphics/{stem}"
+    proj = graphics_dir(stem)
     if (proj / "compositions").exists():
         shutil.rmtree(proj / "compositions")
     (proj / "compositions").mkdir(parents=True, exist_ok=True)
@@ -182,7 +184,7 @@ def build(stem, style_name):
              f'data-width="{W}" data-height="{H}" style="z-index: 2"></div>']
 
     # callouts
-    cpath = ROOT / f"out/graphics/{stem}.callouts.json"
+    cpath = vfile(stem, ".callouts.json")
     callouts = json.loads(cpath.read_text(encoding="utf-8")) if cpath.exists() else []
     placed = []
     for ci, c in enumerate(callouts):

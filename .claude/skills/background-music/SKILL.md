@@ -50,14 +50,14 @@ yt-dlp` when YouTube breaks it). Its "no JS runtime" warning is harmless so far;
 ```
 Read the map for the track's shape (quiet intro, build, dips, full sections). Choose `--start` so the video rides a
 build and its last ~2.5 s (the fade-out) land where the track itself drops: the end then feels intentional.
-`prepare` needs `out/STEM.timeline.json` (graphics-captions step 1; re-dump it if the cut changed). It writes
-`out/music/STEM.music.wav` (exact timeline length, faded, 48 kHz 24-bit) and `out/STEM.music.json` with `gain_db`.
+`prepare` needs `out/STEM/STEM.timeline.json` (graphics-captions step 1; re-dump it if the cut changed). It writes
+`out/STEM/STEM.music.wav` (exact timeline length, faded, 48 kHz 24-bit) and `out/STEM/STEM.music.json` with `gain_db`.
 Its loudness meter matched ffmpeg `ebur128` to 0.1 LU.
 
 ## 4. Lay it in Resolve (`run_script`)
 ```python
-FILE = r"C:\Users\quiel\Projects\v-ops\out\music\STEM.music.wav"
-FRAMES, GAIN = ..., ...          # from out/STEM.music.json: frames, gain_db
+FILE = r"C:\Users\quiel\Projects\v-ops\out\STEM\STEM.music.wav"
+FRAMES, GAIN = ..., ...          # from out/STEM/STEM.music.json: frames, gain_db
 tl = project.GetCurrentTimeline(); mp = project.GetMediaPool(); t0 = tl.GetStartFrame()
 root = mp.GetRootFolder()
 b = next((f for f in root.GetSubFolderList() if f.GetName() == "Music"), None) or mp.AddSubFolder(root, "Music")
@@ -86,8 +86,8 @@ The Music track is always found **by name**, so it can sit after any number of S
 Quick Export as in audio-polish step 5 with `CustomName: STEM.music-check`. Then, against a render of the same
 timeline without the music (the sound-design check `STEM.sfx-check.mov`, or mute `Music` and render once):
 ```bash
-"$WHISPERX_PY" scripts/music_bed.py verify out/STEM.music-check.mov STEM --ref out/STEM.sfx-check.mov
-ffmpeg -nostats -i out/STEM.music-check.mov -vn -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):" | tail -2
+"$WHISPERX_PY" scripts/music_bed.py verify out/STEM/STEM.music-check.mov STEM --ref out/STEM/STEM.sfx-check.mov
+ffmpeg -nostats -i out/STEM/STEM.music-check.mov -vn -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):" | tail -2
 ```
 render - reference = the music as Resolve played it. Expect `music_lufs` within 0.2 LU of planned, `sync_ms` 0,
 `mix_peak_dbfs` equal to the reference's, and the full mix's integrated loudness up by ~0.1 LU at most.

@@ -42,7 +42,7 @@ mi = mi.index('Music') + 1 if 'Music' in mi else None
 off = [f'{k}{i}' for k in ('video', 'audio') for i in range(1, tl.GetTrackCount(k) + 1) if not tl.GetIsTrackEnabled(k, i)]
 if AD and mi: tl.SetTrackEnable('audio', mi, False)
 try:
-    st = project.RenderWithQuickExport('ProRes 422 HQ', {'TargetDir': r'C:\Users\quiel\Projects\v-ops\out\export',
+    st = project.RenderWithQuickExport('ProRes 422 HQ', {'TargetDir': rf'C:\Users\quiel\Projects\v-ops\out\{STEM}\export',
                                                         'CustomName': f"{STEM}.master{'-ad' if AD else ''}"})
     t0 = time.monotonic()
     while time.monotonic() - t0 < 580:
@@ -58,12 +58,12 @@ ProRes renders fast (a 43 s 720x1280 cut took 5.5 s).
 
 ## 2. Encode, verify, name, copy to Downloads
 ```bash
-"$WHISPERX_PY" scripts/export.py out/export/STEM.master.mov --name "Video title"           # vertical (or long)
-"$WHISPERX_PY" scripts/export.py out/export/STEM.master.mov --name "Video title" --4k      # + 2160x3840 Shorts
-"$WHISPERX_PY" scripts/export.py out/export/STEM.master-ad.mov --name "Video title" --ad   # ad cut, files end in _ad
+"$WHISPERX_PY" scripts/export.py out/STEM/export/STEM.master.mov --name "Video title"           # vertical (or long)
+"$WHISPERX_PY" scripts/export.py out/STEM/export/STEM.master.mov --name "Video title" --4k      # + 2160x3840 Shorts
+"$WHISPERX_PY" scripts/export.py out/STEM/export/STEM.master-ad.mov --name "Video title" --ad   # ad cut, files end in _ad
 ```
 Ask the user for the title if they haven't given one (else it falls back to the stem). Files are
-`<title-slug>_<target>_<WxH>[_ad].mp4` in `out/export/`, copied to `%USERPROFILE%\Downloads` only when they pass.
+`<title-slug>_<target>_<WxH>[_ad].mp4` in `out/STEM/export/`, copied to `%USERPROFILE%\Downloads` only when they pass.
 `--gpu` uses NVENC (p7, multipass): about 7x faster, a little less quality per bit. Default is x264 `slow`, which
 took 2 min 17 s for 1080x1920 + 2160x3840 of a 43 s cut on 24 cores. Use `--gpu` for long videos the user wants fast.
 

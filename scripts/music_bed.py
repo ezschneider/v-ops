@@ -5,11 +5,11 @@ so it sits a fixed loudness under the voice.
     music_bed.py prepare <stem> <track> [--start 5.5] [--preset reels]
     music_bed.py verify <render.mov> <stem> --ref <render without the music.mov>
 
-prepare reads out/<stem>.timeline.json (frames, fps) and writes
-  out/music/<stem>.music.wav    the section, 48 kHz 24-bit stereo, faded in/out, at the track's own level
-  out/<stem>.music.json         start, length, measured LUFS and GAIN (the clip volume to set in Resolve)
+prepare reads out/<stem>/<stem>.timeline.json (frames, fps) and writes
+  out/<stem>/<stem>.music.wav   the section, 48 kHz 24-bit stereo, faded in/out, at the track's own level
+  out/<stem>/<stem>.music.json  start, length, measured LUFS and GAIN (the clip volume to set in Resolve)
 The level is measured, never a fixed number: GAIN = voice target + rel_lu - the section's integrated loudness
-(BS.1770). Presets live in scripts/music_presets.json. Music files and licences stay in out/music/ (never committed).
+(BS.1770). Presets live in scripts/music_presets.json. Downloaded tracks and licences stay in out/music/, shared by every video (never committed).
 """
 import argparse
 import json
@@ -20,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound_design as sd  # noqa: E402  (shares the loudness and audio io code)
+from paths import free, vfile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SR = sd.SR
@@ -59,7 +60,7 @@ def prepare(stem, track, start, preset_name, out=None):
     allp = presets()
     preset_name = preset_name or allp["default"]
     pr = allp["presets"][preset_name]
-    tl = json.loads((ROOT / f"out/{stem}.timeline.json").read_text(encoding="utf-8"))
+    tl = json.loads((vfile(stem, ".timeline.json")).read_text(encoding="utf-8"))
     fps, frames = tl["fps"], tl["frames"]
     dur = frames / fps
     x = sd.read_audio(track, start, dur)
@@ -74,19 +75,19 @@ def prepare(stem, track, start, preset_name, out=None):
     voice = ap["presets"][pr.get("audio_preset") or ap["default"]]["target_lufs"]
     lufs = integrated(x)
     gain = round(voice + pr["rel_lu"] - lufs, 2)
-    out = Path(out).resolve() if out else ROOT / f"out/music/{stem}.music.wav"  # --out when Resolve holds the old one
+    out = Path(out).resolve() if out else free(vfile(stem, ".music.wav"))  # -v2 when Resolve holds the old one
     sd.write_wav(out, x)
     meta = {"stem": stem, "preset": preset_name, "track": str(Path(track).resolve()), "start": start,
             "dur": round(dur, 3), "frames": frames, "fps": fps, "file": str(out), "section_lufs": round(lufs, 2),
             "voice_lufs": voice, "rel_lu": pr["rel_lu"], "gain_db": gain, "track_name": allp.get("track_name", "Music"),
             "peak_after_gain_dbfs": round(sd.db(np.abs(x).max()) + gain, 1)}
-    (ROOT / f"out/{stem}.music.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    vfile(stem, ".music.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps(meta, indent=1))
 
 
 def verify(render, stem, ref):
     """render - ref (same timeline without the music) = the music as Resolve played it."""
-    meta = json.loads((ROOT / f"out/{stem}.music.json").read_text(encoding="utf-8"))
+    meta = json.loads((vfile(stem, ".music.json")).read_text(encoding="utf-8"))
     mix, base = sd.read_audio(render), sd.read_audio(ref)
     n = min(len(mix), len(base))
     music = mix[:n] - base[:n]
@@ -111,7 +112,7 @@ if __name__ == "__main__":
     p.add_argument("track")
     p.add_argument("--start", type=float, default=0.0)
     p.add_argument("--preset")
-    p.add_argument("--out", help="bed wav path (default out/music/<stem>.music.wav)")
+    p.add_argument("--out", help="bed wav path (default out/<stem>/<stem>.music.wav)")
     v = sub.add_parser("verify")
     v.add_argument("render")
     v.add_argument("stem")

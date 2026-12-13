@@ -23,6 +23,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from paths import free, video_dir
+
 import numpy as np
 
 SR = 48000
@@ -43,7 +45,7 @@ def write_wav(path, a, sr=SR):
 def enhance(src, model, dry, out_dir):
     src = Path(src).resolve()
     stem = src.stem
-    out_dir = Path(out_dir).resolve()
+    out_dir = Path(out_dir).resolve() if out_dir else video_dir(stem)
     dry_a = load(src)
     with tempfile.TemporaryDirectory() as td:
         inp = Path(td) / f"{stem}.wav"
@@ -57,15 +59,15 @@ def enhance(src, model, dry, out_dir):
     # Same length as the source, sample for sample, so every timeline frame lines up.
     wet = np.pad(wet, (0, max(0, len(dry_a) - len(wet))))[: len(dry_a)]
     mix = (1 - dry) * wet + dry * dry_a
-    wav = out_dir / f"{stem}.enhanced.wav"
+    wav = free(out_dir / f"{stem}.enhanced.wav")  # -v2 when Resolve holds the old one
     write_wav(wav, mix)
-    mov = out_dir / f"{stem}.enhanced.mov"
+    mov = free(out_dir / f"{stem}.enhanced.mov")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
                     "-c:v", "copy", "-c:a", "pcm_s24le", "-ar", str(SR), "-ac", "2",   # dual-mono, like the original stereo
                     "-map_metadata", "0", "-movflags", "+faststart", str(mov)], check=True)
     meta = {"source": str(src), "model": model, "dry": dry, "wav": str(wav), "mov": str(mov),
             "samples_in": int(len(dry_a)), "samples_model": int(len(wet))}
-    (out_dir / f"{stem}.enhanced.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    (out_dir / f"{mov.stem}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps(meta, indent=1))
 
 
@@ -121,7 +123,7 @@ def main():
     ap.add_argument("after", nargs="?")
     ap.add_argument("--model", default="MossFormer2_SE_48K")
     ap.add_argument("--dry", type=float, default=0.0)
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "out"))
+    ap.add_argument("--out", help="folder (default out/<stem>/)")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--spans")
     a = ap.parse_args()

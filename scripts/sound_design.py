@@ -1,14 +1,14 @@
 """Sound design: a sound-effects pack synthesized from code, cued to the graphics overlay.
 
     sound_design.py pack [--pack v1]                      # synthesize the pack -> out/sfx/<pack>/*.wav + pack.json
-    sound_design.py cues <stem> [--preset reels]          # events -> out/<stem>.sfx.json + preview bed + CUES
+    sound_design.py cues <stem> [--preset reels]          # events -> out/<stem>/<stem>.sfx.json + preview bed + CUES
     sound_design.py verify <render.mov> <stem> --voice-ref <voice-only render.mov>   # level + sync on Resolve's render
 
 No downloaded sounds: every effect is a function below (seeded, so a pack is identical on every machine).
 Like the LUTs, the WAVs are build output (out/sfx/, never committed); tune the functions or the presets.
 
 Reads
-  out/graphics/<stem>/events.json   written by graphics.py build: caption groups and callouts in timeline seconds
+  out/<stem>/graphics/events.json   written by graphics.py build: caption groups and callouts in timeline seconds
   scripts/sfx_presets.json          which sound goes on which graphic event, and how loud
   scripts/audio_presets.json        the voice target (LUFS) the SFX levels are relative to
 
@@ -21,6 +21,8 @@ import json
 import subprocess
 import wave
 from pathlib import Path
+
+from paths import graphics_dir, vfile
 
 import numpy as np
 from scipy import signal
@@ -246,7 +248,7 @@ def cues(stem, preset_name):
     if not (pk / "pack.json").exists():
         make_pack(pr["pack"])
     pack = json.loads((pk / "pack.json").read_text(encoding="utf-8"))
-    ev = json.loads((ROOT / f"out/graphics/{stem}/events.json").read_text(encoding="utf-8"))
+    ev = json.loads((graphics_dir(stem) / "events.json").read_text(encoding="utf-8"))
     fps, dur = ev["fps"], ev["duration"]
     voice = voice_target(pr.get("audio_preset"))
     frames_total = int(round(dur * fps))
@@ -290,7 +292,7 @@ def cues(stem, preset_name):
         c["lane"] = lane + 1
     res = {"stem": stem, "preset": preset_name, "pack": pr["pack"], "fps": fps, "frames": frames_total,
            "voice_lufs": voice, "track_name": allp.get("track_name", "SFX"), "lanes": len(lane_end), "cues": out}
-    (ROOT / f"out/{stem}.sfx.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    vfile(stem, ".sfx.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # preview bed: what the SFX track will play (for listening and for level checks)
     bed = np.zeros((int(round(dur * SR)) + SR, 2))
@@ -302,12 +304,12 @@ def cues(stem, preset_name):
         i = int(round(c["record"] / fps * SR))
         bed[i:i + len(x)] += x[: len(bed) - i]
     bed = bed[: int(round(dur * SR))]
-    write_wav(ROOT / f"out/{stem}.sfx.wav", bed)
+    write_wav(vfile(stem, ".sfx.wav"), bed)
 
     print(f"preset    {preset_name}  pack {pr['pack']}  voice {voice} LUFS  {len(out)} cues on {len(lane_end)} lanes")
     for c in out:
         print(f"  {c['record'] / fps:6.2f}s f{c['record']:<5} L{c['lane']} {c['sound']:11} {c['gain_db']:+6.1f} dB  {c['why']}")
-    print(f"bed       out/{stem}.sfx.wav  peak {db(np.abs(bed).max()):.1f} dBFS")
+    print(f"bed       out/{stem}/{stem}.sfx.wav  peak {db(np.abs(bed).max()):.1f} dBFS")
     print(f"LANES = {len(lane_end)}")
     print("CUES = " + json.dumps([[c["sound"], c["lane"], c["record"], c["start"], c["end"], c["gain_db"]] for c in out]))
 
@@ -315,10 +317,10 @@ def cues(stem, preset_name):
 def verify(render, stem, voice_ref):
     """Resolve's render minus a voice-only render of the same timeline = what the SFX tracks played.
     Compare it with the planned bed: level (dB) and sync (ms) per cue, plus mix peak and SFX vs voice."""
-    plan = json.loads((ROOT / f"out/{stem}.sfx.json").read_text(encoding="utf-8"))
+    plan = json.loads((vfile(stem, ".sfx.json")).read_text(encoding="utf-8"))
     fps = plan["fps"]
     mix, ref = read_audio(render), read_audio(voice_ref)
-    bed = read_audio(ROOT / f"out/{stem}.sfx.wav")
+    bed = read_audio(vfile(stem, ".sfx.wav"))
     n = min(len(mix), len(ref), len(bed))
     mix, ref, bed = mix[:n], ref[:n], bed[:n]
     res = mix - ref

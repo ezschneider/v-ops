@@ -9,8 +9,8 @@ Mono sources are measured as dual-mono, which is how Resolve plays mono on a ste
 so a mono clip lands exactly like a stereo one.
 
 Usage (Git Bash, after `source scripts/env.sh`):
-    "$WHISPERX_PY" scripts/audio_polish.py out/<timeline>.spans.json [--preset reels] [--target -17] [--ceiling -6]
-    "$WHISPERX_PY" scripts/audio_polish.py --verify out/<render>.wav [--preset reels]
+    "$WHISPERX_PY" scripts/audio_polish.py out/<stem>/<stem>.spans.json [--preset reels] [--target -17] [--ceiling -6]
+    "$WHISPERX_PY" scripts/audio_polish.py --verify out/<stem>/<render>.wav [--preset reels]
 The spans file is dumped from Resolve (see the audio-polish skill): {"source", "fps", "spans": [[s,e),...]}.
 Writes <spans>.polish.json and prints VOLUMES, the per-item clip volume in dB, in timeline order.
 """

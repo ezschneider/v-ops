@@ -26,12 +26,12 @@ items = [{"name": i.GetName(), "start": i.GetStart()-t0, "end": i.GetEnd()-t0, "
 d = {"timeline": tl.GetName(), "fps": float(tl.GetSetting("timelineFrameRate")),
      "width": int(tl.GetSetting("timelineResolutionWidth")), "height": int(tl.GetSetting("timelineResolutionHeight")),
      "frames": tl.GetEndFrame()-t0, "items": items}
-open(r"C:\Users\quiel\Projects\v-ops\out\STEM.timeline.json", "w").write(json.dumps(d, indent=1))
+open(r"C:\Users\quiel\Projects\v-ops\out\STEM\STEM.timeline.json", "w").write(json.dumps(d, indent=1))
 ```
 (`src_in` is the source frame of each piece; it works for `.enhanced.mov` too, same timing as the raw clip.)
 
 ## 2. Propose callouts
-Read the transcript and write `out/graphics/<stem>.callouts.json`. Rules of thumb (vertical reels):
+Read the transcript and write `out/STEM/STEM.callouts.json`. Rules of thumb (vertical reels):
 - **Name tags** (`tag`) the first time a named subject appears (a species, a person, a place, a product).
 - **Stat cards** (`stat`) for a number the speaker says (counts up to it). Use only numbers actually said:
   never invent facts.
@@ -46,8 +46,8 @@ captions unless they said to go straight to the timeline.
 ## 3. Build, check, look
 ```bash
 "$WHISPERX_PY" scripts/graphics.py styles                        # list styles (* = default)
-"$WHISPERX_PY" scripts/graphics.py build STEM [--style reels]    # -> out/graphics/STEM/
-cd out/graphics/STEM
+"$WHISPERX_PY" scripts/graphics.py build STEM [--style reels]    # -> out/STEM/graphics/
+cd out/STEM/graphics
 node "$HYPERFRAMES_CLI" lint
 node "$HYPERFRAMES_CLI" check --json > ../STEM.check.json # gate: "ok": true (pipeline.py gate reads it)
 node "$HYPERFRAMES_CLI" snapshot --at 2.5,11.8,25.5        # one frame per callout + some captions
@@ -69,14 +69,14 @@ through `extends`. Pick the style by the video's purpose; new looks are new styl
 
 ## 4. Render and lay it on the timeline
 ```bash
-node "$HYPERFRAMES_CLI" render --format mov --quality delivery -o ../../STEM.graphics.mov
+node "$HYPERFRAMES_CLI" render --format mov --quality delivery -o "$("$WHISPERX_PY" ../../../scripts/paths.py free ../STEM.graphics.mov)"
 ffprobe -v error -show_entries stream=codec_name,profile,pix_fmt,nb_frames -of compact ../../STEM.graphics.mov
 ```
 Expect `prores|4444|yuva444p12le` and `nb_frames` = the timeline's frames (~1 s of render per second of video).
 Then in Resolve (`run_script`; first delete an old overlay from track 2 if re-doing it):
 ```python
 tl = project.GetCurrentTimeline(); mp = project.GetMediaPool()
-clip = mp.ImportMedia([r"C:\Users\quiel\Projects\v-ops\out\STEM.graphics.mov"])[0]
+clip = mp.ImportMedia([r"C:\Users\quiel\Projects\v-ops\out\STEM\STEM.graphics.mov"])[0]  # or the -v2 file render wrote
 if tl.GetTrackCount("video") < 2: tl.AddTrack("video")
 tl.SetTrackName("video", 2, "Graphics")
 mp.AppendToTimeline([{"mediaPoolItem": clip, "startFrame": 0, "endFrame": FRAMES, "trackIndex": 2,
@@ -85,7 +85,7 @@ mp.AppendToTimeline([{"mediaPoolItem": clip, "startFrame": 0, "endFrame": FRAMES
 `recordFrame` is right here (an overlay at a fixed place), unlike the cut build. Verify with `get_image`
 (source `timeline`) at a callout and a caption: clean edges, no black fringe, text in sync with the speech.
 If the clip changes later, re-run 1-4 (the overlay is always rebuilt from the live timeline).
-`build` also writes `out/graphics/STEM/events.json` (caption groups + callouts in timeline seconds), which the
+`build` also writes `out/STEM/graphics/events.json` (caption groups + callouts in timeline seconds), which the
 `sound-design` skill cues its effects to: after re-running graphics, re-run sound-design too.
 
 ## Facts learned the hard way

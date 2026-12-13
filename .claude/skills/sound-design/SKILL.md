@@ -37,16 +37,16 @@ The anchor times follow the `_base` templates' GSAP timings (tag pill 0.40 s bac
 0.1 → 0.8 s; exits at dur - 0.32 s). If a style changes those, change the preset's `at`, not the code.
 
 ## 1. Events
-`graphics.py build STEM` writes `out/graphics/STEM/events.json` (caption groups and callouts in timeline
+`graphics.py build STEM` writes `out/STEM/graphics/events.json` (caption groups and callouts in timeline
 seconds). It is rebuilt from the live timeline (graphics-captions step 1), so run that first if the cut changed.
 
 ## 2. Pack and cues
 ```bash
 "$WHISPERX_PY" scripts/sound_design.py pack                       # once per pack -> out/sfx/v1/
-"$WHISPERX_PY" scripts/sound_design.py cues STEM [--preset reels] # -> out/STEM.sfx.json, out/STEM.sfx.wav, LANES + CUES
+"$WHISPERX_PY" scripts/sound_design.py cues STEM [--preset reels] # -> out/STEM/STEM.sfx.json, out/STEM/STEM.sfx.wav, LANES + CUES
 ```
 Cues are spread over lanes (a Resolve track can't hold overlapping clips): first free lane wins, usually 2.
-`out/STEM.sfx.wav` is the SFX bed alone, for listening and for the verify step.
+`out/STEM/STEM.sfx.wav` is the SFX bed alone, for listening and for the verify step.
 
 ## 3. Lay it in Resolve (`run_script`, paste LANES and CUES)
 ```python
@@ -81,7 +81,7 @@ fewer lanes, delete the extra SFX tracks' clips too.
 Quick Export as in audio-polish step 5 (`CustomName: STEM.sfx-check`). Then, with a render of the same timeline
 **without** the SFX (e.g. `STEM.polish-check.mov`, or mute the SFX tracks and render once):
 ```bash
-"$WHISPERX_PY" scripts/sound_design.py verify out/STEM.sfx-check.mov STEM --voice-ref out/STEM.polish-check.mov
+"$WHISPERX_PY" scripts/sound_design.py verify out/STEM/STEM.sfx-check.mov STEM --voice-ref out/STEM/STEM.polish-check.mov
 ```
 render - voice = what the SFX tracks played. Expect: `worst_sync_ms` 0, levels within ~0.2 dB of the plan
 (2-frame ticks come out 0.4-0.8 dB quieter), `residual_outside_cues_dbfs` around -240 (the voice is untouched),

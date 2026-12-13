@@ -33,13 +33,13 @@ paths = {i.GetMediaPoolItem().GetClipProperty('File Path') for i in its}
 assert len(paths) == 1, f'A1 mixes several sources: {paths}'
 json.dump({'timeline': tl.GetName(), 'fps': float(tl.GetSetting('timelineFrameRate')), 'source': paths.pop(),
            'spans': [[i.GetSourceStartFrame(), i.GetSourceEndFrame()] for i in its]},
-          open(rf'C:\Users\quiel\Projects\v-ops\out\{STEM}.spans.json', 'w'), indent=1)
+          open(rf'C:\Users\quiel\Projects\v-ops\out\{STEM}\{STEM}.spans.json', 'w'), indent=1)
 result = {'timeline': tl.GetName(), 'items': len(its), 'track': tl.GetTrackSubType('audio', 1)}
 ```
 
 ## 2. Measure and solve
 ```bash
-"$WHISPERX_PY" scripts/audio_polish.py out/STEM.spans.json --preset reels   # -> out/STEM.polish.json + VOLUMES
+"$WHISPERX_PY" scripts/audio_polish.py out/STEM/STEM.spans.json --preset reels   # -> out/STEM/STEM.polish.json + VOLUMES
 ```
 - Loudness is BS.1770 integrated + true peak (ffmpeg `ebur128`) over the kept pieces only.
 - **Mono lands exactly like stereo**: a mono source is measured as dual-mono, which is how Resolve plays
@@ -85,7 +85,7 @@ Quick Export refuses on the Media page, so switch to Edit first. ProRes keeps th
 ```python
 import time
 resolve.OpenPage('edit')
-st = project.RenderWithQuickExport('ProRes 422 HQ', {'TargetDir': r'C:\Users\quiel\Projects\v-ops\out', 'CustomName': 'STEM.polish-check'})
+st = project.RenderWithQuickExport('ProRes 422 HQ', {'TargetDir': r'C:\Users\quiel\Projects\v-ops\out\STEM', 'CustomName': 'STEM.polish-check'})
 t0 = time.monotonic()
 while time.monotonic() - t0 < 100:
     s = project.GetRenderWithQuickExportStatus()
@@ -94,7 +94,7 @@ while time.monotonic() - t0 < 100:
 result = {'start': st, 'end': s}
 ```
 ```bash
-"$WHISPERX_PY" scripts/audio_polish.py --verify out/STEM.polish-check.mov --preset reels
+"$WHISPERX_PY" scripts/audio_polish.py --verify out/STEM/STEM.polish-check.mov --preset reels
 ```
 **Correction:** Resolve's track limiter shaves ~0.5 dB less loudness than `alimiter` predicts, consistently
 (two takes, raw and cleaned). `resolve_limiter_offset_db` in the presets already lowers VOLUMES by that, so the

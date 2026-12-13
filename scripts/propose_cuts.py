@@ -18,6 +18,8 @@ import json
 import subprocess
 from pathlib import Path
 
+from paths import vfile
+
 import numpy as np
 
 HEAD, TAIL = 0.07, 0.15       # seconds of air kept before first / after last sound
@@ -61,7 +63,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("--words", default=None, help="default transcript/<stem>.words.json")
-    ap.add_argument("--wav", default=None, help="16 kHz wav (default out/<stem>_16k.wav)")
+    ap.add_argument("--wav", default=None, help="16 kHz wav (default out/<stem>/<stem>_16k.wav)")
     ap.add_argument("--drop", default="")
     ap.add_argument("--out", default=None)
     ap.add_argument("--head", type=float, default=HEAD)
@@ -73,7 +75,7 @@ def main():
     stem = Path(a.src).stem
     data = json.loads(Path(a.words or f"transcript/{stem}.words.json").read_text(encoding="utf-8"))
     duration, fps = probe(a.src)
-    wav = Path(a.wav or Path("out") / (Path(a.src).stem + "_16k.wav"))
+    wav = Path(a.wav) if a.wav else vfile(stem, "_16k.wav")
     db = envelope(wav)
     loud = db > a.thresh
     words = [w for w in data["words"] if w.get("start") is not None]
