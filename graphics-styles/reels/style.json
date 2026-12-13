@@ -1,0 +1,25 @@
+{
+  "name": "reels",
+  "about": "Vertical social clip: 2-3 word caption groups, spoken word on an amber pill, top-of-frame name tags and count-up stat cards. Amber matches the autumn color look.",
+  "extends": "_base",
+  "canvas": { "width": 1080, "height": 1920 },
+  "grouping": { "max_words": 3, "break_gap": 0.15, "group_tail": 0.10, "callout_lead": 0.10 },
+  "tokens": {
+    "font": "Montserrat",
+    "weight": 900,
+    "uppercase": true,
+    "font_size": 92,
+    "min_font_size": 56,
+    "max_text_width": 820,
+    "caption_bottom": 700,
+    "text_color": "#ffffff",
+    "stroke_color": "#000000",
+    "stroke_width": 10,
+    "accent": "#ffb627",
+    "accent_text": "#1a1206",
+    "accent_glow": "rgba(255,182,39,0.45)",
+    "card_bg": "rgba(15,16,22,0.80)",
+    "card_border": "rgba(255,182,39,0.55)",
+    "callout_top": 300
+  }
+}

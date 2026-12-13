@@ -1,0 +1,58 @@
+<template>
+<style>
+#root { position: absolute; inset: 0; pointer-events: none; }
+.cap-group {
+  position: absolute; left: 0; width: 100%; bottom: {{caption_bottom}}px;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+  gap: 6px 14px; padding: 0 {{pad_x}}px; opacity: 0; visibility: hidden; overflow: visible;
+}
+.cap-word {
+  position: relative; display: inline-block; padding: 4px 14px 8px;
+  font-family: "{{font}}", sans-serif; font-weight: {{weight}}; line-height: 1;
+  {{uppercase_css}} color: {{text_color}}; letter-spacing: 0.01em;
+  text-shadow: 0 6px 22px rgba(0,0,0,0.55);
+  transform-origin: 50% 60%; isolation: isolate;
+}
+.cap-bg {
+  position: absolute; inset: 0; border-radius: 14px; background: {{accent}};
+  box-shadow: 0 10px 28px rgba(0,0,0,0.35); opacity: 0; transform: scaleX(0);
+  transform-origin: 0% 50%; z-index: -1;
+}
+.cap-txt { position: relative; z-index: 1; --sk: {{stroke_color}}; -webkit-text-stroke: {{stroke_width}}px var(--sk); paint-order: stroke fill; }
+</style>
+<div id="root" data-composition-id="captions" data-width="{{width}}" data-height="{{height}}">
+{{groups}}
+</div>
+<script>
+(function () {
+  const G = {{data}};
+  const tl = gsap.timeline({ paused: true });
+  const fit = (text, size, n) => (window.__hyperframes && window.__hyperframes.fitTextFontSize)
+    ? window.__hyperframes.fitTextFontSize(text, { fontFamily: "{{font}}", fontWeight: {{weight}}, maxWidth: ({{max_text_width}} - 42 * n) / 1.1, baseFontSize: size, minFontSize: {{min_font_size}} }).fontSize
+    : size;
+  G.forEach((g, gi) => {
+    const el = document.getElementById("cap-" + gi);
+    const fs = fit(g.text, {{font_size}}, g.words.length);
+    el.querySelectorAll(".cap-word").forEach((w) => (w.style.fontSize = fs + "px"));
+    tl.set(el, { visibility: "visible" }, g.start);
+    tl.fromTo(el, { opacity: 0, y: 18, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.14, ease: "back.out(2)" }, g.start);
+    g.words.forEach((w, wi) => {
+      const word = document.getElementById("cap-" + gi + "-" + wi);
+      const bg = word.querySelector(".cap-bg"), txt = word.querySelector(".cap-txt");
+      tl.fromTo(bg, { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.10, ease: "power3.out" }, w.start);
+      tl.fromTo(txt, { color: "{{text_color}}", "--sk": "{{stroke_color}}" }, { color: "{{accent_text}}", "--sk": "{{accent}}", duration: 0.06 }, w.start);
+      tl.fromTo(word, { scale: 1 }, { scale: 1.08, duration: 0.08, ease: "power2.out" }, w.start);
+      if (wi < g.words.length - 1) {
+        const off = g.words[wi + 1].start;
+        tl.to(bg, { opacity: 0, duration: 0.06 }, off);
+        tl.to(txt, { color: "{{text_color}}", "--sk": "{{stroke_color}}", duration: 0.06 }, off);
+        tl.to(word, { scale: 1, duration: 0.08 }, off);
+      }
+    });
+    tl.to(el, { opacity: 0, duration: 0.06, ease: "power2.in" }, g.end - 0.06);
+    tl.set(el, { opacity: 0, visibility: "hidden" }, g.end);
+  });
+  window.__timelines["captions"] = tl;
+})();
+</script>
+</template>

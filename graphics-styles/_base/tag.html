@@ -1,0 +1,37 @@
+<template>
+<style>
+#root { position: absolute; inset: 0; pointer-events: none; }
+#{{id}}-card {
+  position: absolute; left: 0; width: 100%; top: {{callout_top}}px;
+  display: flex; justify-content: center;
+}
+#{{id}}-pill {
+  display: flex; align-items: center; gap: 18px; padding: 18px 34px 18px 22px;
+  border-radius: 999px; background: {{card_bg}}; box-shadow: 0 14px 40px rgba(0,0,0,0.40);
+  border: 2px solid {{card_border}};
+}
+#{{id}}-dot { width: 22px; height: 22px; border-radius: 50%; background: {{accent}}; box-shadow: 0 0 18px {{accent}}; }
+#{{id}}-label { font-family: "{{font}}", sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: {{accent}}; }
+#{{id}}-text { font-family: "{{font}}", sans-serif; font-weight: {{weight}}; font-size: 54px; color: #fff; line-height: 1.05; }
+</style>
+<div id="root" data-composition-id="{{id}}" data-width="{{width}}" data-height="{{height}}">
+  <div id="{{id}}-card">
+    <div id="{{id}}-pill">
+      <div id="{{id}}-dot"></div>
+      <div id="{{id}}-label">{{label}}</div>
+      <div id="{{id}}-text">{{text}}</div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo("#{{id}}-pill", { opacity: 0, y: -40, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.40, ease: "back.out(1.8)" }, 0);
+  tl.fromTo("#{{id}}-dot", { scale: 0 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }, 0.15);
+  tl.fromTo("#{{id}}-text", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }, 0.18);
+  tl.to("#{{id}}-pill", { opacity: 0, y: -24, duration: 0.30, ease: "power2.in" }, {{duration}} - 0.32);
+  window.__timelines["{{id}}"] = tl;
+})();
+</script>
+</template>

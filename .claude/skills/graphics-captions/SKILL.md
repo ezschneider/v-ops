@@ -45,7 +45,8 @@ captions unless they said to go straight to the timeline.
 
 ## 3. Build, check, look
 ```bash
-"$WHISPERX_PY" scripts/graphics.py build STEM [--preset reels]   # -> out/graphics/STEM/
+"$WHISPERX_PY" scripts/graphics.py styles                        # list styles (* = default)
+"$WHISPERX_PY" scripts/graphics.py build STEM [--style reels]    # -> out/graphics/STEM/
 cd out/graphics/STEM
 node "$HYPERFRAMES_CLI" lint
 node "$HYPERFRAMES_CLI" check --json > ../check.json      # gate: "ok": true
@@ -53,13 +54,18 @@ node "$HYPERFRAMES_CLI" snapshot --at 2.5,11.8,25.5        # one frame per callo
 ```
 Read the `contact-sheet.jpg` it prints. Expected, harmless warnings for an overlay: `first_frame_empty`,
 `film_silent`/`audio_none` (the sound is in Resolve), `outside_safe_zone` on the callouts' top edge only if
-`callout_top` < ~300. Anything else: fix the template or preset in `scripts/`, never the generated HTML.
+`callout_top` < ~300. Anything else: fix the style (`graphics-styles/`), never the generated HTML.
 
 What `build` does: maps every WhisperX word through the V1 pieces (words in cut-out parts are dropped, a word
 across an edit is clamped to its piece), groups 2-3 words (breaks at punctuation, at every edit point and at
 gaps >= 0.15 s), and writes one `captions` composition (active word on an amber pill, group pop-in) plus one
 sub-composition per callout. The canvas is 1080x1920 even for 720x1280 timelines: Resolve scales it to fit and
 the text stays sharp for a 1080p export.
+
+## Styles
+Looks live in `graphics-styles/` at the repo root (see its README): one folder per style with a `style.json`
+(canvas, grouping, tokens) and, only if it needs them, its own templates; everything else comes from `_base/`
+through `extends`. Pick the style by the video's purpose; new looks are new style folders, never one-off edits.
 
 ## 4. Render and lay it on the timeline
 ```bash
@@ -92,4 +98,4 @@ If the clip changes later, re-run 1-4 (the overlay is always rebuilt from the li
 ## Status: first pass, review on the first real video
 Style (Montserrat 900 uppercase, amber `#ffb627` accent to match the autumn look, 3 words per group, captions at
 y~1220/1920 over the chest, callouts at the top) was set on a test take on 2026-12-13 without the user's review.
-Tune `scripts/graphics_presets.json` with them, and write what they settle on into CLAUDE.md as general rules.
+Tune `graphics-styles/reels/style.json` with them (or make a new style), and write what they settle on into CLAUDE.md as general rules.

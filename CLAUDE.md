@@ -3,7 +3,7 @@
 I film raw talking-head footage. Claude is the editor: it transcribes the footage, proposes a cut, and puts the cut on my editing app's timeline. Keep it simple: connect to the app, cut one video, get it onto the timeline.
 
 ## What goes in git
-Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`, and the ignore files. The repo stays clip-agnostic. Never commit raw media, transcripts, cut lists, renders, logs, or anything named after a specific clip. `raw/`, `transcript/` and `out/` are gitignored except for their `.gitkeep`. My editing taste belongs in this file and the skills, written as general rules, not as notes about one clip.
+Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`, `graphics-styles/`, and the ignore files. The repo stays clip-agnostic. Never commit raw media, transcripts, cut lists, renders, logs, or anything named after a specific clip. `raw/`, `transcript/` and `out/` are gitignored except for their `.gitkeep`. My editing taste belongs in this file and the skills, written as general rules, not as notes about one clip.
 
 ## Layout
 - `raw/`: raw clips. Copy them in, never move them.
@@ -28,9 +28,10 @@ Use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe,
 Then the **`audio-enhance` skill** (`.claude/skills/audio-enhance/SKILL.md`): clean buzz, rumble and room echo with ClearerVoice (MossFormer2_SE_48K) and swap the cleaned audio in with ReplaceClip. Script `audio_enhance.py`.
 Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
 Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
-Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`, presets in `scripts/graphics_presets.json`.
+Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`; looks are styles in `graphics-styles/` (one folder per style, shared templates in `_base/`).
 
 ## My graphics taste
+- One style per purpose in `graphics-styles/`; new looks become new style folders, not one-off edits.
 - Default (`reels`): word-synced captions, 2-3 words per group, Montserrat 900 uppercase, the spoken word on an amber pill; name tags the first time a subject appears and a count-up stat card for numbers I say. Never invent facts for a card.
 - Graphics are one transparent overlay on the `Graphics` track, rebuilt from the live timeline; the color look never grades it.
 - Provisional (set on a test take, 2026-12-13). Review it with me on the first real video.

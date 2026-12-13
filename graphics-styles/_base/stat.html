@@ -1,0 +1,38 @@
+<template>
+<style>
+#root { position: absolute; inset: 0; pointer-events: none; }
+#{{id}}-wrap { position: absolute; left: 0; width: 100%; top: {{callout_top}}px; display: flex; justify-content: center; }
+#{{id}}-card {
+  display: flex; flex-direction: column; align-items: center; padding: 26px 56px 30px;
+  border-radius: 34px; background: {{card_bg}}; box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+  border: 2px solid {{card_border}};
+}
+#{{id}}-label { font-family: "{{font}}", sans-serif; font-weight: 700; font-size: 32px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: rgba(255,255,255,0.85); }
+#{{id}}-row { display: flex; align-items: baseline; gap: 14px; margin-top: 6px; }
+#{{id}}-num { font-family: "{{font}}", sans-serif; font-weight: 900; font-size: 140px; line-height: 1; color: {{accent}};
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 40px {{accent_glow}}; }
+#{{id}}-unit { font-family: "{{font}}", sans-serif; font-weight: 900; font-size: 72px; color: #fff; }
+</style>
+<div id="root" data-composition-id="{{id}}" data-width="{{width}}" data-height="{{height}}">
+  <div id="{{id}}-wrap">
+    <div id="{{id}}-card">
+      <div id="{{id}}-label">{{label}}</div>
+      <div id="{{id}}-row"><div id="{{id}}-num">{{value}}</div><div id="{{id}}-unit">{{unit}}</div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const tl = gsap.timeline({ paused: true });
+  const num = document.getElementById("{{id}}-num");
+  const c = { v: 0 };
+  tl.fromTo("#{{id}}-card", { opacity: 0, scale: 0.6, y: -30 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(1.7)" }, 0);
+  tl.fromTo(c, { v: 0 }, { v: {{value}}, duration: 0.7, ease: "power3.out",
+    onUpdate: () => (num.textContent = Math.round(c.v)) }, 0.1);
+  tl.fromTo("#{{id}}-num", { scale: 1 }, { scale: 1.12, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out" }, 0.8);
+  tl.to("#{{id}}-card", { opacity: 0, scale: 0.9, duration: 0.30, ease: "power2.in" }, {{duration}} - 0.32);
+  window.__timelines["{{id}}"] = tl;
+})();
+</script>
+</template>
