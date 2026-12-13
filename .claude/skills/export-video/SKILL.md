@@ -5,7 +5,7 @@ description: Export the finished cut from DaVinci Resolve as upload-ready files 
 
 # Export: one ProRes master from Resolve, platform files from ffmpeg
 
-Run last, after the cut, audio, color, graphics, SFX and music are on the timeline. Wait for the user to say go.
+Run last, after the cut, color, graphics, audio, SFX and music are on the timeline (edit-video step 9). Wait for the user to say go.
 Run from the repo root in Git Bash after `source scripts/env.sh`. `STEM` is the clip stem. Nothing here is committed.
 
 Why two encoders: Quick Export is the only render path that works from scripting (`AddRenderJob`/`StartRendering`

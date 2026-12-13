@@ -1,6 +1,6 @@
 ---
 name: graphics-captions
-description: Put animated captions and graphics (name tags, stat cards) on a cut in DaVinci Resolve. Builds a HyperFrames project from the transcript mapped through the edited timeline, renders it as a transparent ProRes 4444 overlay and lays it on a "Graphics" track over the cut. Use when the user asks for captions, subtitles, legendas, text on screen, callouts, lower thirds, graphics or motion graphics on a video, usually as the last step after cut, audio and color.
+description: Put animated captions and graphics (name tags, stat cards) on a cut in DaVinci Resolve. Builds a HyperFrames project from the transcript mapped through the edited timeline, renders it as a transparent ProRes 4444 overlay and lays it on a "Graphics" track over the cut. Use when the user asks for captions, subtitles, legendas, text on screen, callouts, lower thirds, graphics or motion graphics on a video, usually after the cut and the grade, before the sound (edit-video step 3).
 ---
 
 # Graphics + captions: one transparent HyperFrames overlay on V2

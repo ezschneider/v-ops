@@ -1,6 +1,6 @@
 ---
 name: background-music
-description: Put background music under a cut in DaVinci Resolve - find a free-licensed track on YouTube that fits the video's vibe (licence read, never trusted from the title), download it with yt-dlp, cut the section that builds through the video, fade it, and set it a measured 15 LU under the voice on a "Music" track, verified on a render. Use when the user asks for background music, a soundtrack, a song, "trilha", "música de fundo" or a music bed, usually after sound-design.
+description: Put background music under a cut in DaVinci Resolve - find a free-licensed track on YouTube that fits the video's vibe (licence read, never trusted from the title), download it with yt-dlp, cut the section that builds through the video, fade it, and set it a measured 15 LU under the voice on a "Music" track, verified on a render. Use when the user asks for background music, a soundtrack, a song, "trilha", "música de fundo" or a music bed, usually after sound-design (edit-video step 7).
 ---
 
 # Background music: a free-licensed track, measured under the voice

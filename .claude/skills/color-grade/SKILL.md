@@ -1,6 +1,6 @@
 ---
 name: color-grade
-description: Put the user's look on a cut in DaVinci Resolve - a LUT on the Post-Clip node of a color group that every clip joins, so one node grades the whole video and stays editable. Default look Autumn-Rec709 at 80 % intensity, 120 % saturation; named presets in scripts/color_presets.json. Use when the user asks for color, a grade, a look, a LUT, "make it warm/autumn/cinematic", or to "do the color" on a timeline, usually after the cut and audio.
+description: Put the user's look on a cut in DaVinci Resolve - a LUT on the Post-Clip node of a color group that every clip joins, so one node grades the whole video and stays editable. Default look Autumn-Rec709 at 80 % intensity, 120 % saturation; named presets in scripts/color_presets.json. Use when the user asks for color, a grade, a look, a LUT, "make it warm/autumn/cinematic", or to "do the color" on a timeline, usually right after the cut (edit-video step 2).
 ---
 
 # Color grade: one look LUT on a color group

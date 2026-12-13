@@ -1,6 +1,6 @@
 ---
 name: sound-design
-description: Add sound effects to a cut in DaVinci Resolve, synced to the graphics overlay - whooshes and pops on name tags, riser + ding on stat cards, soft ticks on caption groups. The SFX pack is synthesized from code (no downloads) and laid on "SFX" audio tracks as separate clips, each at a measured gain under the voice. Use when the user asks for sound effects, SFX, sound design, whooshes, pops, "efeitos sonoros", or to make the graphics "sound", usually right after graphics-captions.
+description: Add sound effects to a cut in DaVinci Resolve, synced to the graphics overlay - whooshes and pops on name tags, riser + ding on stat cards, soft ticks on caption groups. The SFX pack is synthesized from code (no downloads) and laid on "SFX" audio tracks as separate clips, each at a measured gain under the voice. Use when the user asks for sound effects, SFX, sound design, whooshes, pops, "efeitos sonoros", or to make the graphics "sound", usually right after audio-polish (edit-video step 6; needs the graphics events).
 ---
 
 # Sound design: a code-built SFX pack, cued to the graphics

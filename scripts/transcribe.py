@@ -4,7 +4,6 @@ Usage (from Git Bash, after `source scripts/env.sh`):
     "$WHISPERX_PY" scripts/transcribe.py raw/CLIP.mp4 [transcript/CLIP.words.json] [--lang pt]
 """
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path

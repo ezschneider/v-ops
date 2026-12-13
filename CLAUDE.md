@@ -1,16 +1,18 @@
 # v-ops: AI video editor
 
-I film raw talking-head footage. Claude is the editor: it transcribes the footage, proposes a cut, and puts the cut on my editing app's timeline. Keep it simple: connect to the app, cut one video, get it onto the timeline.
+I film raw talking-head footage. Claude is the editor: it takes a raw clip to upload-ready files in my editing app (cut, grade, graphics, sound, music, export), in my taste, and stops only where I decide.
 
 ## What goes in git
-Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`, `graphics-styles/`, and the ignore files. The repo stays clip-agnostic. Never commit raw media, transcripts, cut lists, renders, logs, or anything named after a specific clip. `raw/`, `transcript/` and `out/` are gitignored except for their `.gitkeep`. My editing taste belongs in this file and the skills, written as general rules, not as notes about one clip.
+Only the agent setup: `README.md`, `LICENSE`, `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`, `graphics-styles/`, and the ignore files. The repo stays clip-agnostic. Never commit raw media, transcripts, cut lists, renders, logs, or anything named after a specific clip. `raw/`, `transcript/` and `out/` are gitignored except for their `.gitkeep`. My editing taste belongs in this file and the skills, written as general rules, not as notes about one clip.
 
 ## Layout
+- `.claude/skills/`: one skill per pipeline step, plus `edit-video`, the conductor.
+- `scripts/`: the code each skill runs, and its presets (`*_presets.json`). Every script sources `scripts/env.sh` first.
+- `graphics-styles/`: caption and callout looks (one folder per style).
 - `raw/`: raw clips. Copy them in, never move them.
 - `transcript/`: per clip, `<stem>.words.json` (WhisperX words) and `<stem>.cuts.json` (cut list).
-- `scripts/`: every script sources `scripts/env.sh` first.
-- `vendor/`: cloned connectors.
-- `out/`: 16 kHz WAVs, logs, renders.
+- `out/`: everything a run makes (WAVs, renders, overlays, the run ledger `<stem>.pipeline.json`, exports). Disposable.
+- `vendor/`: cloned reference repos (HyperFrames), not used at run time.
 
 ## Environment (Windows 11, Git Bash, never WSL, no Docker)
 - Decided 2026-12-11: everything runs natively, without Docker. Editor connectors must reach the host app, and bind mounts break file watching and slow down ffmpeg I/O. uv venvs provide the isolation.
@@ -24,17 +26,23 @@ Only the agent setup: `CLAUDE.md`, `.claude/` (skills), `.mcp.json`, `scripts/`,
 - The internet here is slow (about 0.7 MB/s), and multi-GB downloads stall. Use `scripts/fetch_align_model.py <lang>` (resume plus retries) for a new language.
 
 ## Workflow
-**Raw footage plus "edit this video" means the whole pipeline**: use the **`edit-video` skill** (`.claude/skills/edit-video/SKILL.md`). It runs every skill below in order, with a proof gate after the cut and a QA gate after the graphics, and keeps a resumable ledger (`scripts/pipeline.py`, `out/<stem>.pipeline.json`). It stops only at the cut approval (unless I said straight to the timeline) and the final review before export. Order: intake → cut → grade (camera only; screen recordings and the `raw` TikTok format skip it) → graphics → voice cleanup (opt-in) → levels → SFX → music → review → export.
+**Raw footage plus "edit this video" means the whole pipeline**: use the **`edit-video` skill**. It runs the skills below in this order, keeps a resumable ledger (`scripts/pipeline.py`, `out/<stem>.pipeline.json`), and stops only at the cut approval (unless I said straight to the timeline) and the review before export. Any single step can also be asked for on its own.
 
-The steps one by one: use the **`rough-cut` skill** (`.claude/skills/rough-cut/SKILL.md`): transcribe, propose the cut, build in Resolve, verify frame for frame. Scripts: `transcribe.py`, `propose_cuts.py`, `fetch_align_model.py`.
-Then the **`audio-enhance` skill** (`.claude/skills/audio-enhance/SKILL.md`): clean buzz, rumble and room echo with ClearerVoice (MossFormer2_SE_48K) and swap the cleaned audio in with ReplaceClip. Script `audio_enhance.py`.
-Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): measure the kept speech, bake clip gain, put on the A1 limiter, verify on a render. Script `audio_polish.py`, presets in `scripts/audio_presets.json`.
-Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
-Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`; looks are styles in `graphics-styles/` (one folder per style, shared templates in `_base/`).
+1. **`rough-cut`**: copy in, transcribe (`transcribe.py`, once per clip), propose the cut (`propose_cuts.py`), build in Resolve, verify frame for frame (the proof gate).
+2. **`color-grade`**: the look LUT built from code (`color_grade.py`, `color_presets.json`) on the Post-Clip node of one color group. Camera footage only: screen recordings and the `raw` TikTok format skip it.
+3. **`graphics-captions`**: read the live timeline back, storyboard, build captions + callouts with HyperFrames (`graphics.py`, `graphics-styles/`), render a transparent ProRes 4444 overlay onto V2 `Graphics`, then the QA gate (`pipeline.py gate <stem> graphics` + frames from Resolve).
+4. **`audio-enhance`** (opt-in, offered with the cut): ClearerVoice removes buzz, rumble and room echo (`audio_enhance.py`); ReplaceClip swaps the clean audio in.
+5. **`audio-polish`**: measured clip gain into the A1 limiter (`audio_polish.py`, `audio_presets.json`), verified on a render.
+6. **`sound-design`**: code-built SFX cued to the graphics events (`sound_design.py`, `sfx_presets.json`) on `SFX` tracks.
+7. **`background-music`**: a free-licensed track found and checked on YouTube, cut and leveled under the voice (`music_bed.py`, `music_presets.json`) on a `Music` track.
+8. **Review**: I watch the timeline and say go (or trim, or give notes; see "How my taste changes").
+9. **`export-video`**: Resolve renders one ProRes master; `export.py` encodes, verifies and copies the platform files to Downloads (`export_presets.json`), then the final gate.
 
-Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code, cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
-Then the **`background-music` skill** (`.claude/skills/background-music/SKILL.md`): find a free-licensed track on YouTube that fits, download it with yt-dlp, cut the section that builds through the video, fade it, and set it a measured level under the voice on a `Music` track, verified on a render. Script `music_bed.py`, presets in `scripts/music_presets.json`.
-Then the **`export-video` skill** (`.claude/skills/export-video/SKILL.md`): when I say go, Resolve Quick-Exports one ProRes 422 HQ master and `export.py` encodes the platform files from it, verifies them, names them and copies them to Downloads. Presets in `scripts/export_presets.json`.
+## How my taste changes
+- My taste lives in the "My ... taste" sections below and in the presets. The skills follow it; they never change it on their own.
+- When I trim a cut by hand or give notes ("captions too big", "music too loud"), Claude measures or restates what changed, proposes it as a **general rule** (which preset, style or rule, old → new value) and asks me before changing the default. A one-off fix for one video stays in that video's timeline and changes nothing.
+- Once I agree: update the preset / style / script default and the matching taste section here, drop its "provisional" note if this settles it, and offer to commit. Never notes about one clip.
+- Items marked provisional get raised at the review of the first real video.
 
 ## My export taste
 - Export only when I say go. Long: 3840x2160 at 50 Mbps (80 at 48-60 fps), upscaled from a 1080 timeline. Vertical: 1080x1920 at 14 Mbps (22 at 48-60 fps) for Reels, TikTok and Shorts; `--4k` adds 2160x3840 at 45 Mbps (68) for Shorts.
@@ -101,6 +109,6 @@ Then the **`export-video` skill** (`.claude/skills/export-video/SKILL.md`): when
 
 ## Working style
 - Just do it. Don't ask permission for folders, scripts or commands. Be concise.
-- Ask me only for: the editor choice, installer popups, clicks in the editing app, and approving the cut list (unless I said to put it straight on the timeline).
+- Ask me only for: the editor choice, installer popups, clicks in the editing app, approving the cut list (unless I said to put it straight on the timeline), the go to export, and changes to my taste defaults.
 - If something fails twice, stop and tell me.
 - Record non-obvious facts about my setup or taste in this file, as general rules.

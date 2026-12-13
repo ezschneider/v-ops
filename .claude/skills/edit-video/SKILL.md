@@ -50,6 +50,11 @@ and start (don't ask):
 `init` sets the presets per format (shown in `status`) and pre-skips the grade for `screen` and `raw` sources,
 as the diagram says. Use the presets it prints for every step below.
 
+The timeline is `STEM rough cut`. If that name is taken (the clip was edited before), this run is
+`STEM rough cut v2` (v3...) and writes its files beside the old ones (see "Keep the run safe"). A new clip in a
+different frame rate than the `v-ops` project needs its own named project (rough-cut §1). Start each new video in a
+fresh chat: the ledger carries the state, so a chat never needs another video's history.
+
 ## The steps
 Each row: what to run, then the check that must hold before `mark ... pass`.
 
@@ -103,9 +108,25 @@ before picking a track.
 and give one short report: cut length vs raw, pieces kept/dropped, the grade, the callouts, loudness/peak, the
 SFX count, the music track and its credit lines, and anything still provisional per CLAUDE.md (the taste sections
 marked "review on the first real video"). Ask for **go**, the **title**, and whether they want `--4k` / an `--ad`
-cut. Mark `review pass` only when they say go. If they trim by hand instead: rough-cut §6 (learn from the trims),
-then `pipeline.py reopen STEM graphics-plan` (graphics, levels, sfx and music all read the live timeline, so all of
-them run again; the grade only needs its group re-applied to new clips).
+cut. The answer is one of three:
+- **Go** → mark `review pass` and export. Go without a title: name the files after the video's subject (from the
+  transcript) and say they can rename them. Don't stop again to ask.
+- **They trimmed by hand** → rough-cut §6 (measure the trims against the proposal), then
+  `pipeline.py reopen STEM graphics-plan` and run again from there (graphics, levels, sfx and music all read the
+  live timeline; the grade only needs its group re-applied to new clips). Then **Learn** (below), and review again.
+- **Notes** ("captions smaller", "music too loud") → fix this video, `reopen` the earliest step the fix touches,
+  run again from there, then **Learn**, and review again.
+
+## Learn: feedback becomes taste only with the user's yes
+After any trims or notes, sort each change:
+- **One-off** (this video's content: a word to keep, one callout moved) → stays in this timeline. Nothing else changes.
+- **A rule** (it would apply to the next video too) → propose it in one line each: the file, the setting, old → new,
+  and why (for trims: the measured offset, e.g. "tails +2 frames on 14 of 18 cuts"). Ask **"make this the
+  default?"** in the same message as the review question, so it costs no extra stop.
+On yes: change the preset / style / script default (`scripts/*_presets.json`, `graphics-styles/`, the defaults at
+the top of a script), update the matching "My ... taste" section of `CLAUDE.md` (and drop its "provisional" line
+if this settles it), and offer to commit. Never write notes about one clip into the repo. On no, change nothing.
+Provisional taste items (CLAUDE.md) get raised the same way on the first real video.
 
 **07 export**, export-video §1. Render the ProRes master (and the ad master with `--ad`). Pass: `JobStatus`
 complete, no `disabled_tracks` (or the user said that's fine).

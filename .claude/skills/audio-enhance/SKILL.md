@@ -1,11 +1,11 @@
 ---
 name: audio-enhance
-description: Clean a raw talking-head clip's speech (background buzz, hum, fan/AC rumble, hiss and room echo) with ClearerVoice-Studio's MossFormer2_SE_48K, then swap the cleaned audio into the DaVinci Resolve timeline without touching the cut. Use when the user mentions noise, buzz, hum, echo, reverb, "clean" or "enhance" the voice/audio, and as the step before audio-polish.
+description: Clean a raw talking-head clip's speech (background buzz, hum, fan/AC rumble, hiss and room echo) with ClearerVoice-Studio's MossFormer2_SE_48K, then swap the cleaned audio into the DaVinci Resolve timeline without touching the cut. Use when the user mentions noise, buzz, hum, echo, reverb, "clean" or "enhance" the voice/audio, and as the step before audio-polish (edit-video step 4, opt-in).
 ---
 
 # Audio enhance: clean speech before the polish
 
-Order: **rough-cut → audio-enhance → audio-polish**. Clean first, because gain and the limiter would
+Order: **rough-cut → (grade, graphics) → audio-enhance → audio-polish**. Clean first, because gain and the limiter would
 otherwise raise the noise along with the voice, and loudness must be measured on clean speech. After any
 enhance run, **redo audio-polish** (the source changed, so the gain has to be measured again).
 

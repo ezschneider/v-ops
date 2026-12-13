@@ -1,6 +1,6 @@
 ---
 name: audio-polish
-description: Polish the voice of a cut in DaVinci Resolve the way the user does by hand - measure the kept speech, raise it with clip gain to a loudness target, and hit a hard limiter (default -17 LUFS into -6 dBFS) so the voice sounds clear, crisp and saturated. Has named presets (reels, explainer, long-form). Use when the user asks for audio polish, to level / amplify / limit / normalize the voice, or to "do the audio" on a timeline, usually right after a rough cut.
+description: Polish the voice of a cut in DaVinci Resolve the way the user does by hand - measure the kept speech, raise it with clip gain to a loudness target, and hit a hard limiter (default -17 LUFS into -6 dBFS) so the voice sounds clear, crisp and saturated. Has named presets (reels, explainer, long-form). Use when the user asks for audio polish, to level / amplify / limit / normalize the voice, or to "do the audio" on a timeline, usually after the graphics and the voice cleanup (edit-video step 5).
 ---
 
 # Audio polish: measured gain + hard limiter, baked in Resolve
