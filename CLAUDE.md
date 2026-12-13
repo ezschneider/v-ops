@@ -31,6 +31,7 @@ Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build 
 ## My color taste
 - Default look: **Autumn-Rec709 at 80 % intensity, 120 % saturation** (preset `autumn`), on the Post-Clip node of a color group (`v-ops look`) that every clip joins. Clip grades stay free for per-shot fixes.
 - Looks are code in `color_grade.py` (no downloaded LUTs); intensity and saturation are baked into the preset's LUT, since the API can't set node gain or saturation. Tune the presets or the look function, never hand-edit a .cube.
+- Outside LUTs (3D .cube) come in with `color_grade.py import` as presets of their own, with the same intensity / saturation knobs. The .cube itself is never committed. Check which input it expects (Rec.709 vs camera log) before using it on iPhone footage.
 - The look is provisional (set on a test take, 2026-12-13). Review it with me on the first real video.
 
 ## My audio taste

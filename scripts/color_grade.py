@@ -7,12 +7,15 @@ non-color-managed DaVinci YRGB project). A preset bakes a look at an intensity a
   "$WHISPERX_PY" scripts/color_grade.py build [--preset autumn]   # writes the .cube files, prints SetLUT path
   "$WHISPERX_PY" scripts/color_grade.py list                      # looks and presets
   "$WHISPERX_PY" scripts/color_grade.py preview IN.png OUT.png [--preset autumn]  # apply a preset to a still
+  "$WHISPERX_PY" scripts/color_grade.py import FILE.cube --name NAME [--intensity 0.8 --saturation 1.2] [--default]
+      # copy an outside 3D .cube into the LUT folder (v-ops/imported/) and add a preset that uses it
 
 intensity 0.8 = the look mixed 80 % over the original (like a node's Key Output Gain 0.8).
 saturation 1.2 = chroma x1.2 around Rec.709 luma, applied after the look (Resolve Sat 50 -> 60).
 """
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -108,13 +111,70 @@ def look_autumn_rec709(x):
 LOOKS = {"Autumn-Rec709": look_autumn_rec709}
 
 
+# ---------- outside .cube LUTs ----------
+def read_cube(path):
+    """Parse a 3D .cube (Resolve / Adobe format). Returns (size, table[b, g, r, 3], dmin, dmax)."""
+    size, dmin, dmax, rows = None, np.zeros(3), np.ones(3), []
+    for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        t = line.strip()
+        if not t or t.startswith("#") or t.startswith("TITLE"):
+            continue
+        k = t.split()
+        if k[0] == "LUT_1D_SIZE":
+            raise SystemExit(f"{path}: 1D LUT, only 3D .cube LUTs are supported")
+        if k[0] == "LUT_3D_SIZE":
+            size = int(k[1])
+        elif k[0] == "DOMAIN_MIN":
+            dmin = np.array(k[1:4], float)
+        elif k[0] == "DOMAIN_MAX":
+            dmax = np.array(k[1:4], float)
+        elif k[0][0] in "0123456789-+.":
+            rows.append([float(v) for v in k[:3]])
+        # other keywords (LUT_3D_INPUT_RANGE, LUT_IN_VIDEO_RANGE...) are ignored
+    if not size or len(rows) != size ** 3:
+        raise SystemExit(f"{path}: not a valid 3D .cube (size {size}, {len(rows)} rows)")
+    return size, np.array(rows).reshape(size, size, size, 3), dmin, dmax
+
+
+def cube_function(path):
+    """Trilinear lookup into a .cube, the same as Resolve's default (trilinear) interpolation."""
+    n, tab, dmin, dmax = read_cube(path)
+
+    def f(x):
+        u = np.clip((x - dmin) / (dmax - dmin), 0.0, 1.0) * (n - 1)
+        i0 = np.minimum(np.floor(u).astype(int), n - 2)
+        w = u - i0
+        r0, g0, b0 = i0[..., 0], i0[..., 1], i0[..., 2]
+        wr, wg, wb = w[..., :1], w[..., 1:2], w[..., 2:]
+        out = 0.0
+        for db in (0, 1):
+            for dg in (0, 1):
+                for dr in (0, 1):
+                    wt = (wr if dr else 1 - wr) * (wg if dg else 1 - wg) * (wb if db else 1 - wb)
+                    out = out + wt * tab[b0 + db, g0 + dg, r0 + dr]
+        return out
+
+    f.size = n
+    return f
+
+
+def get_look(p):
+    if "lut_file" in p:
+        return cube_function(LUT_ROOT / p["lut_file"])
+    return LOOKS[p["look"]]
+
+
+def look_name(p):
+    return Path(p["lut_file"]).stem if "lut_file" in p else p["look"]
+
+
 # ---------- presets / LUT IO ----------
 def load_presets():
     return json.loads(PRESETS.read_text(encoding="utf-8"))
 
 
 def preset_transform(p):
-    look = LOOKS[p["look"]]
+    look = get_look(p)
     k, sat = float(p.get("intensity", 1.0)), float(p.get("saturation", 1.0))
 
     def f(x):
@@ -127,8 +187,8 @@ def preset_transform(p):
 def lut_name(p):
     k, sat = float(p.get("intensity", 1.0)), float(p.get("saturation", 1.0))
     if k == 1.0 and sat == 1.0:
-        return p["look"]
-    return f"{p['look']} i{round(k * 100)} s{round(sat * 100)}"
+        return look_name(p)
+    return f"{look_name(p)} i{round(k * 100)} s{round(sat * 100)}"
 
 
 def write_cube(path, fn, size, title):
@@ -149,9 +209,16 @@ def cmd_build(args):
     name = args.preset or cfg["default"]
     p = cfg["presets"][name]
     size = int(cfg.get("lut_size", 33))
-    full = {"look": p["look"]}
     paths = {}
-    for kind, spec in (("look", full), ("preset", p)):
+    if "lut_file" in p:  # outside LUT: it is its own full-strength look; bake at least its own resolution
+        size = max(size, get_look(p).size)
+        paths["look"] = p["lut_file"]
+        specs = [("preset", p)] if lut_name(p) != look_name(p) else []
+        if not specs:
+            paths["preset"] = p["lut_file"]
+    else:
+        specs = [("look", {"look": p["look"]}), ("preset", p)]
+    for kind, spec in specs:
         n = lut_name(spec)
         dst = LUT_ROOT / LUT_SUBDIR / f"{n}.cube"
         write_cube(dst, preset_transform(spec), size, n)
@@ -167,6 +234,27 @@ def cmd_list(_):
     for n, p in cfg["presets"].items():
         star = " (default)" if n == cfg["default"] else ""
         print(f"  {n}{star}: {lut_name(p)} - {p.get('about', '')}")
+
+
+def cmd_import(args):
+    src = Path(args.file)
+    read_cube(src)  # validate before copying
+    dst = LUT_ROOT / LUT_SUBDIR / "imported" / src.name
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if src.resolve() != dst.resolve():
+        shutil.copy2(src, dst)
+    cfg = load_presets()
+    cfg["presets"][args.name] = {
+        "about": args.about or f"Imported LUT {src.name}. Expects {args.expects} input.",
+        "lut_file": f"{LUT_SUBDIR}/imported/{src.name}",
+        "expects": args.expects,
+        "intensity": args.intensity,
+        "saturation": args.saturation,
+    }
+    if args.default:
+        cfg["default"] = args.name
+    PRESETS.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({"preset": args.name, "lut_file": str(dst), "default": cfg["default"]}, indent=1))
 
 
 def cmd_preview(args):
@@ -187,6 +275,10 @@ def main():
     l = sub.add_parser("list"); l.set_defaults(fn=cmd_list)
     v = sub.add_parser("preview"); v.add_argument("inp"); v.add_argument("out"); v.add_argument("--preset")
     v.set_defaults(fn=cmd_preview)
+    i = sub.add_parser("import"); i.add_argument("file"); i.add_argument("--name", required=True)
+    i.add_argument("--intensity", type=float, default=1.0); i.add_argument("--saturation", type=float, default=1.0)
+    i.add_argument("--expects", default="Rec.709 Gamma 2.4", help="input the LUT was made for (from its docs)")
+    i.add_argument("--about"); i.add_argument("--default", action="store_true"); i.set_defaults(fn=cmd_import)
     a = ap.parse_args()
     a.fn(a)
 

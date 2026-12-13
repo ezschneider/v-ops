@@ -25,6 +25,25 @@ Intensity 80 = the look mixed 80 % over the original. Saturation 120 = chroma x1
 the look (Resolve's Sat 50 → 60). To change taste, tune the preset (or add a preset / a new look function),
 rebuild, re-apply. Never hand-edit a .cube.
 
+## Using an outside LUT (bought, downloaded, from a colorist)
+Any 3D `.cube` works (other formats: convert to .cube first; 1D LUTs are refused):
+```bash
+"$WHISPERX_PY" scripts/color_grade.py import "/path/to/Their LUT.cube" --name teal-orange \
+    --intensity 0.8 --saturation 1.2 --expects "Rec.709 Gamma 2.4" [--about "..."] [--default]
+```
+It validates the file, copies it to the LUT folder's `v-ops/imported/` (the original is left alone), and adds a
+preset with `lut_file` instead of `look`. From then on it is a preset like any other: `build --preset teal-orange`
+bakes intensity / saturation (at the LUT's own resolution or more), and step 2 applies it. With intensity and
+saturation both 1.0 the original file is used as is.
+- **The LUT file is never committed** (it may be licensed); only its preset entry is. On another machine, import
+  it again.
+- **Ask the user or read the LUT's docs for its input.** Creative LUTs are usually made for Rec.709 video;
+  many are made for a camera's log (S-Log3, V-Log, Apple Log) and look wrong on iPhone Rec.709 footage. Conversion
+  LUTs ("X to Rec709") are not looks. Record the input in `--expects`.
+- Preview predicts Resolve exactly for outside LUTs too (trilinear, Resolve's default): tested 2026-12-13 with
+  Resolve's built-in Kodak 2383 film LUT imported this way at i80 s120: render vs prediction 2.8/255 mean
+  (JPEG noise), channel means identical.
+
 ## 0. Check the project's color management
 The LUTs expect **Rec.709 Gamma 2.4 display video** in the node: a non-color-managed DaVinci YRGB project
 (`colorScienceMode` = `davinciYRGB`, `colorSpaceTimeline` Rec.709). In a color-managed project (RCM/ACES) or with
