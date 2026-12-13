@@ -17,5 +17,53 @@
       "fade_in": 0.5,
       "fade_out": 2.5
     }
+  },
+  "endings": {
+    "_doc": "music_bed.py ending: the bed is cut on a beat and a hit plays for `hold` s, then stops dead (stop_ms anti-click ramp, never a fade-down); an optional code-built reverb tail rings on. The hit is the track at the cut, or a borrowed impact (--stinger-at, level-matched to the bed, stinger_db on top). rt60 = tail decay, predelay before the reflections, wet_db = reverb vs the dry hit (null = no reverb), hit_db = the sound_design `hit` layered on the stop (null = none). NEEDS REFINING (2026-12-13): on Reel JELB v3 neither hit-reverb nor stinger-room landed by ear; the user cut the music by hand and removed the ending clip. Don't use an ending without the user hearing it first.",
+    "default": "stinger-room",
+    "hit-reverb": {
+      "about": "Epic stop: the beat lands, the music cuts, a big hall carries it out.",
+      "hold": 0.25,
+      "tail": 4.0,
+      "rt60": 3.0,
+      "predelay": 0.025,
+      "hf_damp": 0.45,
+      "wet_db": -3,
+      "hit_db": -4
+    },
+    "stinger-room": {
+      "about": "The song's own big impact, a short dry hold, a small tight room behind it.",
+      "hold": 0.5,
+      "tail": 2.0,
+      "rt60": 1.4,
+      "predelay": 0.015,
+      "hf_damp": 0.5,
+      "wet_db": -9,
+      "hit_db": null,
+      "stinger_db": 0
+    },
+    "stinger-dry": {
+      "about": "The song's own big impact, then dead silence. No reverb at all.",
+      "hold": 0.7,
+      "tail": 0.0,
+      "stop_ms": 12,
+      "rt60": null,
+      "predelay": null,
+      "hf_damp": null,
+      "wet_db": null,
+      "hit_db": null,
+      "stinger_db": 0
+    },
+    "stinger-hall": {
+      "about": "The song's own big impact, a sub hit under it, a dark mid-size hall.",
+      "hold": 0.35,
+      "tail": 3.0,
+      "rt60": 2.2,
+      "predelay": 0.02,
+      "hf_damp": 0.35,
+      "wet_db": -7,
+      "hit_db": -8,
+      "stinger_db": 0
+    }
   }
 }

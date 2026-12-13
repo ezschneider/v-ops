@@ -4,6 +4,9 @@ so it sits a fixed loudness under the voice.
     music_bed.py map <track>                                   # loudness per second: pick a section
     music_bed.py prepare <stem> <track> [--start 5.5] [--preset reels]
     music_bed.py verify <render.mov> <stem> --ref <render without the music.mov>
+    music_bed.py ending <track> --at 56.25 --out out/<stem>/<stem>.music-ending.wav [--preset stinger-room]
+        [--stinger-at 38.0] [--preview 6]
+        a stop on a strong hit + reverb tail (no fade-down): the bed ends at the hit's frame, this clip butts on
 
 prepare reads out/<stem>/<stem>.timeline.json (frames, fps) and writes
   out/<stem>/<stem>.music.wav   the section, 48 kHz 24-bit stereo, faded in/out, at the track's own level
@@ -85,6 +88,85 @@ def prepare(stem, track, start, preset_name, out=None):
     print(json.dumps(meta, indent=1))
 
 
+def hall_ir(rt60, tail, predelay, hf_damp, seed=7):
+    """Synthetic stereo hall: a few early reflections, then decorrelated noise decaying to -60 dB at rt60.
+    Highs decay faster (hf_damp = their rt60 as a fraction of the lows'), like a real room."""
+    from scipy import signal
+    rng = np.random.default_rng(seed)
+    n = int(tail * SR)
+    t = np.arange(n) / SR
+    ir = np.zeros((n, 2))
+    b_lo, a_lo = signal.butter(2, 3500, "lowpass", fs=SR)
+    for ch in range(2):
+        noise = rng.standard_normal(n)
+        lo = signal.lfilter(b_lo, a_lo, noise)
+        hi = noise - lo
+        env_lo = np.exp(-6.91 * t / rt60)
+        env_hi = np.exp(-6.91 * t / (rt60 * hf_damp))
+        late = (lo * env_lo + 0.6 * hi * env_hi) * np.clip(t / 0.06, 0, 1)  # late field builds over 60 ms
+        for d, g in ((0.011, 0.7), (0.019, 0.5), (0.029, 0.45), (0.041, 0.35)):  # early reflections
+            i = int((d + 0.004 * ch) * SR)
+            late[i] += g * 3
+        ir[:, ch] = np.r_[np.zeros(int(predelay * SR)), late][:n]
+    return ir / np.sqrt((ir ** 2).sum(axis=0, keepdims=True))
+
+
+def ending(track, at, out, preset_name=None, stinger_at=None, preview=0.0):
+    """A stop on a hit: the clip starts at `at` (the bed's cut, in the track's own seconds) and plays a hit for
+    `hold` s, stops dead (a short anti-click ramp, never a fade-down), then an optional reverb tail rings on.
+    The hit is the track at `at`, or the track at `stinger_at` (borrow the song's biggest impact for the end).
+    `preview` > 0 also writes <out>-preview.wav with that many seconds of the track before `at`, for listening.
+    NEEDS REFINING: no variant has been approved by ear yet (see music_presets.json endings._doc). Always send the
+    previews first; never put an ending on a timeline unheard."""
+    from scipy import signal
+    allp = presets()["endings"]
+    pr = allp[preset_name or allp["default"]]
+    hold, tail = pr["hold"], pr["tail"]
+    n_hold, n_tail = int(hold * SR), int(tail * SR)
+    src = at if stinger_at is None else stinger_at
+    pre = int(0.35 * SR) if stinger_at is None else 0  # the reverb also hears the beat leading into the hit
+    x = sd.read_audio(track, max(0.0, src - pre / SR), pre / SR + hold + 0.05)
+    dry = np.zeros((pre + n_hold + n_tail, 2))
+    seg = x[: pre + n_hold].copy()
+    r = int(pr.get("stop_ms", 6) / 1000 * SR)  # anti-click ramp only
+    seg[-r:] *= np.linspace(1, 0, r)[:, None]
+    dry[: len(seg)] = seg
+    w = int(0.1 * SR)
+    rms = lambda q: np.sqrt(np.mean(q ** 2)) + 1e-12  # noqa: E731
+    if stinger_at is not None:  # match the borrowed hit to the bed's level at the cut
+        bed = sd.read_audio(track, max(0.0, at - 1.0), 1.0)
+        dry *= rms(bed) / rms(dry[: int(0.5 * SR)]) * 10 ** (pr.get("stinger_db", 0) / 20)
+    hit_peak = np.abs(dry[pre: pre + int(0.15 * SR)]).max()
+    if pr.get("hit_db") is not None:
+        h, _ = sd.SOUNDS["hit"](np.random.default_rng(3))
+        h = h / (np.abs(h).max() + 1e-12) * hit_peak * 10 ** (pr["hit_db"] / 20)
+        dry[pre: pre + len(h)] += h[: len(dry) - pre]
+    y = dry.copy()
+    if pr.get("wet_db") is not None:
+        ir = hall_ir(pr["rt60"], tail, pr["predelay"], pr["hf_damp"])
+        wet = np.stack([signal.fftconvolve(dry[:, c], ir[:, c])[: len(dry)] for c in range(2)], axis=1)
+        # wet level: its loudest 100 ms sits wet_db under the dry hit's 100 ms RMS
+        hit_rms = rms(dry[pre: pre + w])
+        wet_rms = max(rms(wet[i: i + w]) for i in range(pre, len(wet) - w, w // 2))
+        y = dry + wet * hit_rms / wet_rms * 10 ** (pr["wet_db"] / 20)
+    y = y[pre:]
+    peak = np.abs(y).max()
+    ceiling = 10 ** (-1 / 20)  # -1 dBFS: a hit layer adds peak the bed never had
+    if peak > ceiling:
+        y *= ceiling / peak
+    out = free(Path(out).resolve())
+    sd.write_wav(out, y)
+    meta = {"track": str(Path(track).resolve()), "at": at, "stinger_at": stinger_at,
+            "preset": preset_name or allp["default"], **pr, "file": str(out), "seconds": round(len(y) / SR, 3),
+            "peak_dbfs": round(sd.db(np.abs(y).max()), 1)}
+    if preview > 0:
+        lead = sd.read_audio(track, max(0.0, at - preview), preview)
+        pv = out.with_name(out.stem + "-preview.wav")
+        sd.write_wav(pv, np.concatenate([lead, y]))
+        meta["preview"] = str(pv)
+    print(json.dumps(meta, indent=1))
+
+
 def verify(render, stem, ref):
     """render - ref (same timeline without the music) = the music as Resolve played it."""
     meta = json.loads((vfile(stem, ".music.json")).read_text(encoding="utf-8"))
@@ -113,6 +195,13 @@ if __name__ == "__main__":
     p.add_argument("--start", type=float, default=0.0)
     p.add_argument("--preset")
     p.add_argument("--out", help="bed wav path (default out/<stem>/<stem>.music.wav)")
+    e = sub.add_parser("ending")
+    e.add_argument("track")
+    e.add_argument("--at", type=float, required=True, help="the stop hit, in seconds of the track itself")
+    e.add_argument("--out", required=True)
+    e.add_argument("--preset", help="an entry of music_presets.json endings")
+    e.add_argument("--stinger-at", type=float, help="use the track's hit at this second as the final hit")
+    e.add_argument("--preview", type=float, default=0.0, help="also write a preview with N s of lead-in")
     v = sub.add_parser("verify")
     v.add_argument("render")
     v.add_argument("stem")
@@ -122,5 +211,7 @@ if __name__ == "__main__":
         loudness_map(a.track)
     elif a.cmd == "prepare":
         prepare(a.stem, a.track, a.start, a.preset, a.out)
+    elif a.cmd == "ending":
+        ending(a.track, a.at, a.out, a.preset, a.stinger_at, a.preview)
     else:
         verify(a.render, a.stem, a.ref)
