@@ -32,6 +32,14 @@ Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.
 
 Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code, cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
 Then the **`background-music` skill** (`.claude/skills/background-music/SKILL.md`): find a free-licensed track on YouTube that fits, download it with yt-dlp, cut the section that builds through the video, fade it, and set it a measured level under the voice on a `Music` track, verified on a render. Script `music_bed.py`, presets in `scripts/music_presets.json`.
+Then the **`export-video` skill** (`.claude/skills/export-video/SKILL.md`): when I say go, Resolve Quick-Exports one ProRes 422 HQ master and `export.py` encodes the platform files from it, verifies them, names them and copies them to Downloads. Presets in `scripts/export_presets.json`.
+
+## My export taste
+- Export only when I say go. Long: 3840x2160 at 50 Mbps (80 at 48-60 fps), upscaled from a 1080 timeline. Vertical: 1080x1920 at 14 Mbps (22 at 48-60 fps) for Reels, TikTok and Shorts; `--4k` adds 2160x3840 at 45 Mbps (68) for Shorts.
+- H.264 High, 2-pass VBR capped at 1.5x (YouTube asks for VBR, not CBR), closed GOP, BT.709 tags with tv range, MP4 faststart; AAC-LC 384k 48 kHz (YouTube's stereo figure). Never change the frame rate or the audio level.
+- Resolve renders the master (its Quick Export can't set size or bitrate); ffmpeg makes every deliverable. Never crop or pad to change shape silently.
+- An ad cut (`--ad`) mutes the `Music` track: the free music licences don't cover ads.
+- Set 2026-12-13 from my numbers, adjusted to the platform specs. Review on the first real upload.
 
 ## My sound taste
 - Sound effects follow the graphics: a whoosh + pop when a name tag lands, whoosh + riser + ding when a stat card counts up, a short whoosh as a callout leaves, a soft tick on each caption group (preset `reels`; `minimal` = callouts only).

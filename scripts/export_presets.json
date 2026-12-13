@@ -1,0 +1,15 @@
+{
+  "_note": "Delivery targets. Bitrates in kbps: 'std' up to 30 fps, 'hfr' from 48 fps. Frame rate always follows the master, never converted. Capped VBR: maxrate = bitrate x maxrate_factor.",
+  "video": {
+    "codec": "h264",
+    "maxrate_factor": 1.5,
+    "bufsize_factor": 2.0,
+    "hfr_from_fps": 47
+  },
+  "audio": { "codec": "aac", "kbps": 384, "sample_rate": 48000 },
+  "targets": {
+    "long":     { "w": 3840, "h": 2160, "kbps": { "std": 50000, "hfr": 80000 }, "for": "YouTube long-form, upscaled to 4K so YouTube serves its better VP9/AV1 encode" },
+    "vertical": { "w": 1080, "h": 1920, "kbps": { "std": 14000, "hfr": 22000 }, "for": "Reels, TikTok, Shorts" },
+    "shorts4k": { "w": 2160, "h": 3840, "kbps": { "std": 45000, "hfr": 68000 }, "for": "YouTube Shorts in 4K (--4k)" }
+  }
+}
