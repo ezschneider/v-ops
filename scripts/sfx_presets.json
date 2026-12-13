@@ -1,0 +1,44 @@
+{
+  "_doc": "Sound-design presets: which pack sound lands on which graphics event, and how loud. Events come from out/graphics/<stem>/events.json. 'at' = seconds after the event starts (or before its end with from_end: true; use a negative 'at' then). The sound's anchor (its landing instant, in pack.json) goes on that time. rel_lu = the sound's loudest momentary loudness relative to the voice target of the audio preset (LU, negative = under the voice). captions.clear = no caption sound within this many seconds of a callout's start; captions.every = one caption sound per N groups.",
+  "default": "reels",
+  "track_name": "SFX",
+  "presets": {
+    "reels": {
+      "about": "Vertical social clip with the reels graphics style: whoosh + pop on name tags, whoosh + riser + ding on stat cards, a soft tick on each caption group, short whoosh as callouts leave.",
+      "pack": "v1",
+      "audio_preset": "reels",
+      "callouts": {
+        "tag": [
+          {"sound": "whoosh_in", "at": 0.18, "rel_lu": -10},
+          {"sound": "pop", "at": 0.15, "rel_lu": -12},
+          {"sound": "whoosh_out", "at": -0.32, "from_end": true, "rel_lu": -16}
+        ],
+        "stat": [
+          {"sound": "whoosh_in", "at": 0.20, "rel_lu": -10},
+          {"sound": "riser", "at": 0.80, "rel_lu": -16},
+          {"sound": "ding", "at": 0.80, "rel_lu": -9},
+          {"sound": "whoosh_out", "at": -0.32, "from_end": true, "rel_lu": -16}
+        ]
+      },
+      "captions": {"sound": "tick", "at": 0.0, "rel_lu": -22, "every": 1, "clear": 0.5},
+      "open": []
+    },
+    "minimal": {
+      "about": "Only the callouts, no caption ticks: for calmer videos or when the ticks feel busy.",
+      "pack": "v1",
+      "audio_preset": "reels",
+      "callouts": {
+        "tag": [
+          {"sound": "whoosh_in", "at": 0.18, "rel_lu": -12},
+          {"sound": "pop", "at": 0.15, "rel_lu": -14}
+        ],
+        "stat": [
+          {"sound": "whoosh_in", "at": 0.20, "rel_lu": -12},
+          {"sound": "ding", "at": 0.80, "rel_lu": -11}
+        ]
+      },
+      "captions": null,
+      "open": []
+    }
+  }
+}

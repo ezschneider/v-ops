@@ -85,6 +85,8 @@ mp.AppendToTimeline([{"mediaPoolItem": clip, "startFrame": 0, "endFrame": FRAMES
 `recordFrame` is right here (an overlay at a fixed place), unlike the cut build. Verify with `get_image`
 (source `timeline`) at a callout and a caption: clean edges, no black fringe, text in sync with the speech.
 If the clip changes later, re-run 1-4 (the overlay is always rebuilt from the live timeline).
+`build` also writes `out/graphics/STEM/events.json` (caption groups + callouts in timeline seconds), which the
+`sound-design` skill cues its effects to: after re-running graphics, re-run sound-design too.
 
 ## Facts learned the hard way
 - HyperFrames 0.10.41, Node 26, ffmpeg 9.1 work natively on Windows; the first `check`/`render` downloads

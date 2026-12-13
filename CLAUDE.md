@@ -30,6 +30,14 @@ Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): meas
 Then the **`color-grade` skill** (`.claude/skills/color-grade/SKILL.md`): build the look LUT from code, put every clip in one color group, set the LUT on its Post-Clip node, verify against the LUT math. Script `color_grade.py`, presets in `scripts/color_presets.json`.
 Then the **`graphics-captions` skill** (`.claude/skills/graphics-captions/SKILL.md`): read the live timeline back, build captions + callouts as a HyperFrames project, render a transparent ProRes 4444 .mov and lay it on a V2 track named `Graphics`. Script `graphics.py`; looks are styles in `graphics-styles/` (one folder per style, shared templates in `_base/`).
 
+Then the **`sound-design` skill** (`.claude/skills/sound-design/SKILL.md`): synthesize the SFX pack from code, cue it to the graphics events (`out/graphics/<stem>/events.json`), lay each effect as its own clip on `SFX 1`/`SFX 2` audio tracks, verify level and sync on a render. Script `sound_design.py`, presets in `scripts/sfx_presets.json`.
+
+## My sound taste
+- Sound effects follow the graphics: a whoosh + pop when a name tag lands, whoosh + riser + ding when a stat card counts up, a short whoosh as a callout leaves, a soft tick on each caption group (preset `reels`; `minimal` = callouts only).
+- Effects are built from code (`sound_design.py`), never downloaded; new sounds are new functions, new mappings are new presets.
+- Levels are relative to the voice target and stay well under it (bed peaks ~10 dB below the voice). The voice track and its limiter are never touched.
+- Provisional (set on a test take, 2026-12-13). Review it with me on the first real video.
+
 ## My graphics taste
 - One style per purpose in `graphics-styles/`; new looks become new style folders, not one-off edits.
 - Default (`reels`): word-synced captions, 2-3 words per group, Montserrat 900 uppercase, the spoken word on an amber pill; name tags the first time a subject appears and a count-up stat card for numbers I say. Never invent facts for a card.

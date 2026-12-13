@@ -8,8 +8,9 @@ Reads
   transcript/<stem>.words.json       WhisperX words, in source seconds
   out/graphics/<stem>.callouts.json  optional: [{"kind": "tag"|"stat", "at": "<word>", ...}]
   graphics-styles/<style>/           style.json (+ any template overriding the base style's)
-Writes the HyperFrames project out/graphics/<stem>/ (index.html, compositions/*.html)
-and out/graphics/<stem>/words.timeline.json (words in timeline seconds).
+Writes the HyperFrames project out/graphics/<stem>/ (index.html, compositions/*.html),
+out/graphics/<stem>/words.timeline.json (words in timeline seconds) and
+out/graphics/<stem>/events.json (when each caption group and callout appears: the sound-design cue source).
 
 Callout kinds:
   {"kind": "tag",  "at": "Araponga", "label": "Ave", "text": "Araponga", "dur": 2.4}
@@ -198,6 +199,11 @@ def build(stem, style_name):
                      f'data-start="{start}" data-duration="{cdur}" data-track-index="2" data-track-kind="graphics" '
                      f'data-width="{W}" data-height="{H}" style="z-index: 3"></div>')
         placed.append((cid, c["kind"], c.get("text") or c.get("value"), start, cdur))
+    (proj / "events.json").write_text(json.dumps({
+        "fps": fps, "duration": dur, "style": style_name,
+        "captions": [{"start": d["start"], "end": d["end"], "text": d["text"]} for d in data],
+        "callouts": [{"id": p[0], "kind": p[1], "text": str(p[2]), "start": p[3], "dur": p[4]} for p in placed]},
+        ensure_ascii=False, indent=1), encoding="utf-8")
     (proj / "index.html").write_text(fill(template(dirs, "index.html"), {
         "width": W, "height": H, "duration": dur, "fps": int(round(fps)), "hosts": "\n".join(hosts)}, "index.html"),
         encoding="utf-8")
