@@ -60,17 +60,23 @@ Every piece stays its own clip with its own volume, so the user can still nudge 
 
 ## 4. The limiter on A1
 The scripting API can add a Fairlight FX but **cannot set any FX or mixer parameter** (no ceiling, no threshold).
-So the limiter lives on the A1 track and comes from a saved **Fairlight preset**:
-1. `resolve.GetFairlightPresets()`. If it lists `v-ops <preset>` (e.g. `v-ops reels`), apply it with
-   `project.ApplyFairlightPresetToCurrentTimeline('v-ops reels')` and go to step 5.
-2. Otherwise set it on the Fairlight page (`resolve.OpenPage('fairlight')`): the **Mixer** button is top-right
+So the limiter lives on the A1 track's Dynamics and comes from a saved **Fairlight Configuration preset**.
+This is MCP-only, no screen control (tested 2026-12-13: a fresh timeline with the preset applied rendered
+identically to the hand-set one, and clip volumes and track count were kept):
+1. `resolve.GetFairlightPresets()`. If it lists `v-ops <preset>` (e.g. `v-ops reels`), run
+   `project.ApplyFairlightPresetToCurrentTimeline('v-ops reels')` on the current timeline and go to step 5.
+2. If that preset doesn't exist yet (new preset, or new ceiling), make it once: set the limiter as below, then
+   Fairlight menu → **Presets Library...** (the window takes ~3 s to appear) → Filter by
+   **Fairlight Configuration Presets** → **Save New** → name `v-ops <preset>` → OK. Only that type is what
+   `GetFairlightPresets()` lists. The other types (Dynamics, Global Track...) don't apply through the API.
+   To set the limiter: on the Fairlight page (`resolve.OpenPage('fairlight')`): the **Mixer** button is top-right
    in the toolbar (not in the Fairlight menu). Double-click A1's **Dynamics** box (the window takes ~2 s to show),
    set the Limiter **Threshold** to the preset's ceiling and switch the Limiter on. Leave Expander and Compressor off.
    Do it yourself with computer use only when the user asks, and only inside that window. To type a value:
    double-click the field, wait for its red edit box, BackSpace it clear, type, Return. Never press Ctrl+A or type
    while the field isn't in edit mode: keys go to the timeline (Ctrl+A selects every clip, digits move the playhead).
    Re-check the edit by API afterwards. Never click on the timeline: it can blade a clip.
-   Then offer to save it as a Fairlight preset named `v-ops <preset>` so the next video is automatic.
+Saved so far: `v-ops reels` (A1 Dynamics Limiter on, threshold -6.0 dB, everything else default).
 
 ## 5. Verify on Resolve's own render
 Quick Export refuses on the Media page, so switch to Edit first. ProRes keeps the audio as PCM.
