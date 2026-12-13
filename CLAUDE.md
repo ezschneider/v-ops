@@ -51,7 +51,8 @@ Then the **`audio-polish` skill** (`.claude/skills/audio-polish/SKILL.md`): meas
 - Build with CreateEmptyTimeline plus ONE AppendToTimeline call (startFrame/endFrame, end exclusive, no recordFrame). Never use CreateTimelineFromClips.
 - The API can add Fairlight FX (`AddEffect('audio', ...)`) and set clip `AudioVolume`, but cannot set any FX or mixer parameter. Limiters come from saved Fairlight presets (`ApplyFairlightPresetToCurrentTimeline`). `AnalyzeAudioLevels` includes clip volume but ignores FX.
 - Render through Quick Export (not on the Media page); `AddRenderJob`/`StartRendering` fails from scripting.
-- Don't drive Resolve's UI with computer use: a timeline click bladed a clip once. Use the API, and ask me for clicks.
+- Prefer the API. Use computer use in Resolve only when I ask, never on the timeline (a click bladed a clip once), and never type unless a field is in edit mode: stray keys go to the timeline.
+- The Fairlight track limiter has no lookahead: transients overshoot its threshold by a few dB for under 5 ms.
 
 ## Working style
 - Just do it. Don't ask permission for folders, scripts or commands. Be concise.

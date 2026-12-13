@@ -134,9 +134,17 @@ def verify(path, preset):
     i, tp = measure(a)
     ok_i = abs(i - preset["target_lufs"]) <= 0.5
     ok_tp = tp <= preset["ceiling_db"] + 0.5   # true peak can overshoot a sample-peak limiter slightly
+    # Overshoot events above the ceiling: Resolve's track limiter has no lookahead, so fast
+    # transients slip through for a fraction of a millisecond. Report how long they last.
+    over = np.flatnonzero(np.abs(a).max(axis=1) > 10 ** (preset["ceiling_db"] / 20))
+    events = np.split(over, np.flatnonzero(np.diff(over) > SR // 1000) + 1) if len(over) else []
+    lens_ms = [(e[-1] - e[0] + 1) * 1000 / SR for e in events]
     print(json.dumps({"file": path, "lufs": round(i, 2), "true_peak": round(tp, 2),
                       "target_lufs": preset["target_lufs"], "ceiling_db": preset["ceiling_db"],
-                      "lufs_ok": ok_i, "peak_ok": ok_tp}))
+                      "lufs_ok": ok_i, "peak_ok": ok_tp, "lufs_correction_db": round(preset["target_lufs"] - i, 2),
+                      "overshoot_events": len(events),
+                      "overshoot_max_ms": round(max(lens_ms), 2) if lens_ms else 0.0,
+                      "overshoot_median_ms": round(float(np.median(lens_ms)), 2) if lens_ms else 0.0}))
 
 
 def main():

@@ -63,10 +63,14 @@ The scripting API can add a Fairlight FX but **cannot set any FX or mixer parame
 So the limiter lives on the A1 track and comes from a saved **Fairlight preset**:
 1. `resolve.GetFairlightPresets()`. If it lists `v-ops <preset>` (e.g. `v-ops reels`), apply it with
    `project.ApplyFairlightPresetToCurrentTimeline('v-ops reels')` and go to step 5.
-2. Otherwise ask the user (a click in the editing app) to: Fairlight page → Mixer → A1 **Dynamics** →
-   enable **Limiter**, **Threshold = the preset's ceiling** (e.g. -6.0 dB), then save it as a Fairlight preset
-   named `v-ops <preset>`. That makes the next video fully automatic.
-Do not drive the Resolve UI with computer use: clicks on the timeline can blade clips.
+2. Otherwise set it on the Fairlight page (`resolve.OpenPage('fairlight')`): the **Mixer** button is top-right
+   in the toolbar (not in the Fairlight menu). Double-click A1's **Dynamics** box (the window takes ~2 s to show),
+   set the Limiter **Threshold** to the preset's ceiling and switch the Limiter on. Leave Expander and Compressor off.
+   Do it yourself with computer use only when the user asks, and only inside that window. To type a value:
+   double-click the field, wait for its red edit box, BackSpace it clear, type, Return. Never press Ctrl+A or type
+   while the field isn't in edit mode: keys go to the timeline (Ctrl+A selects every clip, digits move the playhead).
+   Re-check the edit by API afterwards. Never click on the timeline: it can blade a clip.
+   Then offer to save it as a Fairlight preset named `v-ops <preset>` so the next video is automatic.
 
 ## 5. Verify on Resolve's own render
 Quick Export refuses on the Media page, so switch to Edit first. ProRes keeps the audio as PCM.
@@ -84,10 +88,15 @@ result = {'start': st, 'end': s}
 ```bash
 "$WHISPERX_PY" scripts/audio_polish.py --verify out/STEM.polish-check.mov --preset reels
 ```
-Both `lufs_ok` (target ± 0.5 LU) and `peak_ok` (ceiling + 0.5 dB for true-peak overshoot) must be `true`.
-If loudness lands off by more than 0.5 LU, Resolve's limiter bites differently from `alimiter`:
-correct every VOLUME by (target − measured) and re-render once. Report the preset, gain, limiter gain reduction,
-lifted pieces, and the measured LUFS/peak.
+**Always do one correction pass:** Resolve's track limiter shaves less loudness than `alimiter` predicts
+(first take: 0.2 dB, not 0.7), so add `lufs_correction_db` to every VOLUME, re-render, and verify again
+(`lufs_ok` = target ± 0.5 LU; aim for ± 0.2).
+**Peaks:** the Fairlight track limiter has no lookahead (attack min 0.7 ms), so fast transients overshoot
+the ceiling for fractions of a millisecond (first take: peaks at -1.9 dBFS with a -6 ceiling, median overshoot
+0.23 ms, longest 4.5 ms). That is how the user's manual chain behaves too, so `peak_ok: false` with
+sub-5 ms overshoots is expected: report it, don't hide it. If the user wants a true brickwall at the ceiling,
+that needs a lookahead limiter after it (not set up yet).
+Report the preset, gain, correction, lifted pieces, and the measured LUFS, peak and overshoot lengths.
 
 ## Facts learned the hard way
 - `TimelineItem.AnalyzeAudioLevels('EBU R128')` includes clip volume but **ignores clip and track FX**:
@@ -95,3 +104,4 @@ lifted pieces, and the measured LUFS/peak.
 - `AddRenderJob()` + `StartRendering()` with `SetCurrentRenderFormatAndCodec('wav', ...)` fails from scripting
   in 21.2.1.7; Quick Export works.
 - The pre-limiter prediction (kept speech + gain) matched Resolve's render to 0.0 LU on the first take.
+- The A1 Dynamics Limiter defaults to off at -21 dB with a 0.71 ms attack. Its settings stay with the timeline.
